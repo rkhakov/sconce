@@ -63,6 +63,12 @@ export const defaultSettings = (): ChartSettings => ({
 /** Throws for a time zone or a locale that does not exist, and for an impossible price format. */
 export const checkSettings = (settings: ChartSettings): void => {
   const { timezone, exchangeTimezone, locale, priceFormat } = settings;
+  try {
+    Intl.getCanonicalLocales(locale);
+  } catch {
+    // Not every engine says which locale it refuses.
+    throw new RangeError(`Invalid locale "${locale}"`);
+  }
   for (const timeZone of [timezone, exchangeTimezone])
     new Intl.DateTimeFormat(locale, { timeZone });
   if (priceFormat) checkPriceFormat(priceFormat);

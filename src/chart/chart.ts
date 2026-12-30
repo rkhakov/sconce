@@ -82,8 +82,8 @@ const PAGING_MARGIN = 100;
 const PAGING_REACH = 50_000;
 
 /**
- * Recomputing indicators for a live tick may take this many milliseconds. When it takes longer, as
- * with many indicators on 100,000 bars, ticks are merged so that it uses a fifth of the time.
+ * Showing a live tick may take this many milliseconds. When it takes longer, as with many indicators
+ * on 100,000 bars or on a machine without a GPU, ticks are merged so that it uses a fifth of the time.
  */
 const TICK_BUDGET = 8;
 
@@ -144,6 +144,8 @@ export class Chart {
   #request: ViewRequest | null = null;
   #range: TimeRange | null = null;
   #frame = 0;
+  /** Milliseconds that the last full frame kept the browser busy. */
+  #paintTime = 0;
   #dirty: "none" | "top" | "base" = "none";
   #destroyed = false;
 
@@ -203,8 +205,9 @@ export class Chart {
     this.#market = new Market({
       bars: (change) => this.#barsChanged(change),
       tickInterval: () => {
-        const { cost } = this.indicators;
-        return cost > TICK_BUDGET ? cost * 5 : 0;
+        const cost = this.indicators.cost + this.#paintTime;
+        // However slow the machine, the next update starts within a second of the last one's end.
+        return cost > TICK_BUDGET ? Math.min(cost * 5, cost + 1000) : 0;
       },
       status: (status) => this.#emit("statusChange", status),
       info: (info) => {
@@ -664,8 +667,20 @@ export class Chart {
     if (!this.#frame && !this.#destroyed)
       this.#frame = requestAnimationFrame(() => {
         this.#frame = 0;
+        if (this.#dirty === "base") this.#measurePaint();
         this.flush();
       });
+  }
+
+  /**
+   * Times the coming frame until the browser is free again. Without a GPU it draws the canvas after
+   * our code has returned, and that is most of the work.
+   */
+  #measurePaint(): void {
+    // Has a cost of its own, so it happens before the clock starts.
+    this.indicators.computed();
+    const start = performance.now();
+    setTimeout(() => (this.#paintTime = performance.now() - start));
   }
 
   #scene(): Scene {

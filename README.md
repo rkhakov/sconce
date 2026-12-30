@@ -37,7 +37,7 @@ npm install ../sconce/sconce-0.1.0.tgz
 There are two other ways:
 
 - **From a folder.** This needs pnpm in your app as well. Run `pnpm build` in Sconce, then `pnpm add file:../sconce` in your app. Avoid `npm install ../sconce`. It links the folder, and the link brings a second copy of React with it, which breaks hooks.
-- **From git.** Run `npm install git+https://github.com/rkhakov/sconce.git`, which also builds the package. The pnpm command is `pnpm add git+https://github.com/rkhakov/sconce.git`. It stops and asks you to add the package to `allowBuilds` in `pnpm-workspace.yaml`. Add the line it prints and run the command again.
+- **From git.** Run `npm install git+https://github.com/rkhakov/sconce.git`, which also builds the package. npm 12 refuses packages from git until you add the line `allow-git=root` to `.npmrc` in your app. The pnpm command is `pnpm add git+https://github.com/rkhakov/sconce.git`. It stops and asks you to add the package to `allowBuilds` in `pnpm-workspace.yaml`. Add the line it prints and run the command again.
 
 Once the package is published, `npm install sconce` will replace all of this. The imports below stay the same.
 

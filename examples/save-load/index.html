@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Save and load · Sconce examples</title>
+    <link rel="stylesheet" href="../shared/page.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Save and load</h1>
+      <p>
+        Draw something or add an indicator, then reload the page or switch the store.
+        <a href="../">All examples</a>
+      </p>
+    </header>
+    <div class="controls">
+      <button id="browser">This browser</button>
+      <button id="server">A slow server</button>
+      <button id="export">Export JSON</button>
+      <button id="import">Import JSON</button>
+      <output id="log"></output>
+    </div>
+    <div id="chart" class="chart"></div>
+    <textarea
+      id="json"
+      rows="5"
+      placeholder="Export writes the state here. Edit it, then import it."
+      spellcheck="false"
+      aria-label="State as JSON"
+    ></textarea>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

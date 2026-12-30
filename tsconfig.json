@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "stripInternal": true,
+    "types": ["node"],
+    "paths": {
+      "sconce": ["./src/index.ts"],
+      "sconce/ui": ["./src/ui/index.ts"],
+      "sconce/react": ["./src/react.tsx"],
+      "sconce/vue": ["./src/vue.ts"],
+      "sconce/svelte": ["./src/svelte/index.ts"],
+      "sconce/element": ["./src/element.ts"]
+    }
+  },
+  "include": ["src", "tests", "examples", "*.ts"]
+}

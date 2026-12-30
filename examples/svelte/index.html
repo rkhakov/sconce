@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Svelte · Sconce examples</title>
+    <link rel="stylesheet" href="../shared/page.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Svelte</h1>
+      <p>
+        The chart follows a rune, and the rune follows the chart. <a href="../">All examples</a>
+      </p>
+    </header>
+    <div id="app"></div>
+    <script type="module">
+      import { mount } from "svelte";
+      import App from "./App.svelte";
+
+      mount(App, { target: document.getElementById("app") });
+    </script>
+  </body>
+</html>

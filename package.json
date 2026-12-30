@@ -1,0 +1,110 @@
+{
+  "name": "sconce",
+  "version": "0.1.0",
+  "description": "Embeddable financial charts: candles, indicators, drawing tools, multi-chart layouts. No trading, no data fetching, no runtime dependencies.",
+  "license": "MIT",
+  "homepage": "https://github.com/rkhakov/sconce#readme",
+  "bugs": "https://github.com/rkhakov/sconce/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rkhakov/sconce.git"
+  },
+  "type": "module",
+  "sideEffects": [
+    "./dist/element.js",
+    "./dist/sconce.global.js"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./ui": {
+      "types": "./dist/ui.d.ts",
+      "default": "./dist/ui.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./vue": {
+      "types": "./dist/vue.d.ts",
+      "default": "./dist/vue.js"
+    },
+    "./svelte": {
+      "types": "./dist/svelte/index.d.ts",
+      "svelte": "./dist/svelte/index.js",
+      "default": "./dist/svelte/index.js"
+    },
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "default": "./dist/element.js"
+    },
+    "./global": "./dist/sconce.global.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "dev": "vite examples",
+    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsup",
+    "prepare": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --project unit",
+    "test:browser": "vitest run --project browser",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "svelte": ">=5",
+    "vue": ">=3.4"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "svelte": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
+  "keywords": [
+    "chart",
+    "charting",
+    "candlestick",
+    "ohlc",
+    "finance",
+    "technical-analysis",
+    "indicators",
+    "canvas",
+    "web-component"
+  ],
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "jsdom": "^31.3.0",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "prettier-plugin-svelte": "^4.2.0",
+    "publint": "^0.3.25",
+    "react": ">=18",
+    "react-dom": "^19.3.1",
+    "svelte": ">=5",
+    "tsup": "^8.5.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "vue": ">=3.4"
+  }
+}

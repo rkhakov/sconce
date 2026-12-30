@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Your own data and replay · Sconce examples</title>
+    <link rel="stylesheet" href="../shared/page.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Your own data and replay</h1>
+      <p>
+        No datafeed: the page hands over the bars, one by one or all at once.
+        <a href="../">All examples</a>
+      </p>
+    </header>
+    <div class="controls">
+      <button id="play">Play</button>
+      <input id="step" type="range" aria-label="Bar" />
+      <output id="date"></output>
+    </div>
+    <div id="chart" class="chart"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

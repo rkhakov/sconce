@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Script tag · Sconce examples</title>
+    <link rel="stylesheet" href="../shared/page.css" />
+    <!-- After `pnpm build` this page also works when it is opened from the disk. -->
+    <script src="../../dist/sconce.global.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Script tag</h1>
+      <p>One script, no build step and no modules. <a href="../">All examples</a></p>
+    </header>
+    <div id="chart" class="chart"></div>
+    <script>
+      // Any list of bars will do. These take random steps around the last price.
+      const HOUR = 3_600_000;
+      const start = Math.floor(Date.now() / HOUR) * HOUR - 499 * HOUR;
+      const cents = (price) => Math.round(price * 100) / 100;
+      let price = 100;
+      const data = Array.from({ length: 500 }, (_, i) => {
+        const open = price;
+        price = cents(open * (1 + (Math.random() - 0.5) / 50));
+        return {
+          time: start + i * HOUR,
+          open,
+          high: cents(Math.max(open, price) * 1.002),
+          low: cents(Math.min(open, price) * 0.998),
+          close: price,
+          volume: Math.round(1000 * Math.random()),
+        };
+      });
+
+      new Sconce.Workspace(document.getElementById("chart"), {
+        chart: { symbol: "RANDOM", timeframe: "1h", data, indicators: ["volume", "sma"] },
+      });
+    </script>
+  </body>
+</html>

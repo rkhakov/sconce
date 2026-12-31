@@ -8,7 +8,7 @@ A chart gets its bars in one of two ways:
 ## Bars
 
 ```ts
-import type { BarInput } from "sconce";
+import type { BarInput } from "svechka";
 
 const bar: BarInput = {
   time: Date.UTC(2026, 0, 5, 14, 30),
@@ -31,7 +31,7 @@ const bar: BarInput = {
 A timeframe is a whole number and a unit: `"30s"`, `"5m"`, `"4h"`, `"1d"`, `"1w"`, `"1M"`. Minutes are `m` and months are `M`. Any count works as long as your data has it. The chart does not build bars of one timeframe from another. If you need that, `resample` does it:
 
 ```ts
-import { resample, type Bar } from "sconce";
+import { resample, type Bar } from "svechka";
 
 const toHours = (minutes: Bar[]) => resample(minutes, "1h", "UTC");
 ```
@@ -41,7 +41,7 @@ The last argument is the time zone in which days, weeks, and months begin.
 ## Write a datafeed
 
 ```ts
-import type { BarInput, Datafeed, SymbolInfo } from "sconce";
+import type { BarInput, Datafeed, SymbolInfo } from "svechka";
 
 const get = async <T>(path: string, signal?: AbortSignal): Promise<T> => {
   const response = await fetch(path, signal ? { signal } : {});
@@ -105,7 +105,7 @@ It answers the symbol dialog. An empty query is a request for a first list. With
 ## Pass the bars yourself
 
 ```ts
-import { Chart, type BarInput } from "sconce";
+import { Chart, type BarInput } from "svechka";
 
 const chart = new Chart(container, { symbol: "ACME", timeframe: "15m", data: bars });
 

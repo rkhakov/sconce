@@ -96,8 +96,8 @@ export const colorButton = (
   closed?: () => void,
 ): ColorButton => {
   let color = initial;
-  const swatch = el("span", { class: "sconce-swatch-color" });
-  const trigger = button({ label, class: "sconce-swatch" });
+  const swatch = el("span", { class: "svechka-swatch-color" });
+  const trigger = button({ label, class: "svechka-swatch" });
   trigger.append(swatch);
   const show = (next: string) => {
     color = next;
@@ -116,7 +116,7 @@ export const colorButton = (
     const swatches = PALETTE.map((token) => {
       const option = button({
         label: paletteName(t, token),
-        class: "sconce-palette-color",
+        class: "svechka-palette-color",
         click: () => pick({ base: token }),
       });
       option.style.setProperty("--_color", `var(--_${token})`);
@@ -129,28 +129,28 @@ export const colorButton = (
     const share = el("output");
     const custom = el("input", {
       type: "color",
-      class: "sconce-color-input",
+      class: "svechka-color-input",
       value: picked.base.startsWith("#") ? picked.base : pixelOf(swatch).hex,
       input: () => pick({ base: custom.value }),
     });
     const opacity = el("input", {
       type: "range",
-      class: "sconce-range",
+      class: "svechka-range",
       min: 0,
       max: 100,
       value: picked.opacity,
       input: () => pick({ opacity: Number(opacity.value) }),
     });
-    const palette = el("div", { class: "sconce-palette" }, ...swatches);
-    moveFocusWithArrows(palette, ".sconce-palette-color");
+    const palette = el("div", { class: "svechka-palette" }, ...swatches);
+    moveFocusWithArrows(palette, ".svechka-palette-color");
     refresh();
-    panel.classList.add("sconce-color-panel");
+    panel.classList.add("svechka-color-panel");
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-label", label);
     panel.append(
       palette,
-      el("label", { class: "sconce-row" }, t("Other color"), custom),
-      el("label", { class: "sconce-row" }, t("Opacity"), opacity, share),
+      el("label", { class: "svechka-row" }, t("Other color"), custom),
+      el("label", { class: "svechka-row" }, t("Opacity"), opacity, share),
     );
     const focus = swatches[Math.max(0, PALETTE.indexOf(picked.base as "text"))]!;
     return { focus, closed };

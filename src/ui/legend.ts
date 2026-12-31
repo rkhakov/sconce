@@ -17,8 +17,8 @@ import { timeframeText } from "./timeframes";
 /** Space for a value that keeps the width of the longest text it has shown. */
 const valueSlot = (label: string) => {
   const text = el("span", { "aria-hidden": true });
-  const spoken = el("span", { class: "sconce-spoken" });
-  const element = el("span", { class: "sconce-value", title: label }, text, spoken);
+  const spoken = el("span", { class: "svechka-spoken" });
+  const element = el("span", { class: "svechka-value", title: label }, text, spoken);
   let widest = 0;
   return {
     element,
@@ -87,10 +87,10 @@ const formatValue = (chart: Chart, indicator: ComputedIndicator, value: number):
 /** Name, parameters, values and buttons of one indicator. */
 const indicatorRow = (chart: Chart, id: string, t: Translate) => {
   const { indicators } = chart;
-  const swatch = el("span", { class: "sconce-line" });
-  const name = el("span", { class: "sconce-legend-name" });
-  const params = el("span", { class: "sconce-legend-params" });
-  const values = el("span", { class: "sconce-legend-values" });
+  const swatch = el("span", { class: "svechka-line" });
+  const name = el("span", { class: "svechka-legend-name" });
+  const params = el("span", { class: "svechka-legend-params" });
+  const values = el("span", { class: "svechka-legend-values" });
   const hide = button({
     label: t("Hide"),
     icon: ICONS.eye,
@@ -98,7 +98,7 @@ const indicatorRow = (chart: Chart, id: string, t: Translate) => {
   });
   const actions = el(
     "span",
-    { class: "sconce-legend-actions" },
+    { class: "svechka-legend-actions" },
     hide,
     button({
       label: t("Settings"),
@@ -107,8 +107,8 @@ const indicatorRow = (chart: Chart, id: string, t: Translate) => {
     }),
     button({ label: t("Remove"), icon: ICONS.trash, click: () => indicators.remove(id) }),
   );
-  const title = el("span", { class: "sconce-legend-title" }, swatch, name, params, actions);
-  const element = el("div", { class: "sconce-legend-row", role: "group" }, title, values);
+  const title = el("span", { class: "svechka-legend-title" }, swatch, name, params, actions);
+  const element = el("div", { class: "svechka-legend-row", role: "group" }, title, values);
   let slots: { ids: string; list: ReturnType<typeof valueSlot>[] } = { ids: "", list: [] };
   let wasVisible = true;
 
@@ -147,8 +147,8 @@ const indicatorRow = (chart: Chart, id: string, t: Translate) => {
 
 /** Symbol, timeframe and the prices of one bar. */
 const priceRow = (chart: Chart, t: Translate) => {
-  const symbol = el("span", { class: "sconce-legend-symbol" });
-  const timeframe = el("span", { class: "sconce-legend-params" });
+  const symbol = el("span", { class: "svechka-legend-symbol" });
+  const timeframe = el("span", { class: "svechka-legend-params" });
   const prices = [
     { key: "open", letter: t("O"), slot: valueSlot(t("Open")) },
     { key: "high", letter: t("H"), slot: valueSlot(t("High")) },
@@ -157,15 +157,15 @@ const priceRow = (chart: Chart, t: Translate) => {
   ] as const;
   const change = valueSlot(t("Change"));
   const percent = valueSlot(t("Change, %"));
-  change.element.classList.add("sconce-change");
+  change.element.classList.add("svechka-change");
   const values = el(
     "span",
-    { class: "sconce-legend-values" },
+    { class: "svechka-legend-values" },
     ...prices.map(({ key, letter, slot }) =>
       el(
         "span",
-        { class: `sconce-price sconce-price-${key}` },
-        el("span", { class: "sconce-letter", "aria-hidden": true }, letter),
+        { class: `svechka-price svechka-price-${key}` },
+        el("span", { class: "svechka-letter", "aria-hidden": true }, letter),
         slot.element,
       ),
     ),
@@ -174,8 +174,8 @@ const priceRow = (chart: Chart, t: Translate) => {
   );
   const element = el(
     "div",
-    { class: "sconce-legend-row", role: "group", "aria-label": t("Prices") },
-    el("span", { class: "sconce-legend-title" }, symbol, timeframe),
+    { class: "svechka-legend-row", role: "group", "aria-label": t("Prices") },
+    el("span", { class: "svechka-legend-title" }, symbol, timeframe),
     values,
   );
   return {
@@ -204,7 +204,7 @@ const priceRow = (chart: Chart, t: Translate) => {
 
 /** Loading, no data, or what went wrong. */
 const statusNote = (chart: Chart, t: Translate) => {
-  const element = el("div", { class: "sconce-status", role: "status" });
+  const element = el("div", { class: "svechka-status", role: "status" });
   let shown = "";
   return {
     element,
@@ -218,12 +218,12 @@ const statusNote = (chart: Chart, t: Translate) => {
       if (status.kind === "error")
         element.replaceChildren(
           el("strong", {}, t("Could not load the data")),
-          el("span", { class: "sconce-status-detail" }, status.error.message),
+          el("span", { class: "svechka-status-detail" }, status.error.message),
           el(
             "button",
             {
               type: "button",
-              class: "sconce-secondary",
+              class: "svechka-secondary",
               click: () => {
                 focusChart(chart);
                 chart.reload();
@@ -234,7 +234,7 @@ const statusNote = (chart: Chart, t: Translate) => {
         );
       else if (kind === "loading")
         element.replaceChildren(
-          el("span", { class: "sconce-spinner", "aria-hidden": true }),
+          el("span", { class: "svechka-spinner", "aria-hidden": true }),
           t("Loading…"),
         );
       else element.replaceChildren(...(kind === "empty" ? [t("No data")] : []));
@@ -251,7 +251,7 @@ export const attachLegend = (
   { messages }: { messages?: Messages } = {},
 ): (() => void) => {
   const t = translator(messages);
-  const root = el("div", { class: "sconce-legend" });
+  const root = el("div", { class: "svechka-legend" });
   let prices = priceRow(chart, t);
   const status = statusNote(chart, t);
   const rows = new Map<string, ReturnType<typeof indicatorRow>>();
@@ -267,11 +267,11 @@ export const attachLegend = (
     for (const id of rows.keys())
       if (!computed.some(({ state }) => state.id === id)) rows.delete(id);
     panes.clear();
-    panes.set("main", el("div", { class: "sconce-legend-pane" }, prices.element));
+    panes.set("main", el("div", { class: "svechka-legend-pane" }, prices.element));
     for (const { state } of computed) {
       const row = rows.get(state.id) ?? indicatorRow(chart, state.id, t);
       rows.set(state.id, row);
-      if (state.pane === "own") panes.set(state.id, el("div", { class: "sconce-legend-pane" }));
+      if (state.pane === "own") panes.set(state.id, el("div", { class: "svechka-legend-pane" }));
       panes.get(state.pane === "own" ? state.id : "main")!.append(row.element);
     }
     const focused = root.querySelector<HTMLElement>(":focus");

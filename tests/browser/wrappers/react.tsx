@@ -1,6 +1,6 @@
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Chart, Workspace } from "sconce/react";
+import { Chart, Workspace } from "svechka/react";
 import { start } from "./page";
 
 const App = () => {

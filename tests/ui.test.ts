@@ -128,7 +128,7 @@ describe("legend", () => {
       [...chart.element.querySelectorAll(`${selector} > [aria-hidden]`)].map(
         (element) => element.textContent,
       );
-    return { chart, detach, values: () => texts(".sconce-value") };
+    return { chart, detach, values: () => texts(".svechka-value") };
   };
 
   it("shows the last bar, and the one under the crosshair while there is one", async () => {
@@ -192,7 +192,7 @@ describe("legend", () => {
   it("leaves the chart as it was when it is detached", () => {
     const { chart, detach } = openChart({ data: bars });
     detach();
-    expect(chart.element.querySelector(".sconce-legend")).toBeNull();
+    expect(chart.element.querySelector(".svechka-legend")).toBeNull();
   });
 });
 
@@ -209,7 +209,7 @@ describe("workspace", () => {
       },
     });
     const offered = () =>
-      [...workspace.element.querySelectorAll(".sconce-quick button")].map((b) => b.textContent);
+      [...workspace.element.querySelectorAll(".svechka-quick button")].map((b) => b.textContent);
     expect(offered()).toEqual(["5m", "1h"]);
     await vi.waitFor(() => expect(offered()).toEqual(["1h", "1D"]));
   });
@@ -225,7 +225,7 @@ describe("workspace", () => {
   it("adds the indicator whose whole name was typed", async () => {
     const { workspace, chart, button } = openWorkspace();
     button("Indicators").click();
-    const input = workspace.element.querySelector<HTMLInputElement>(".sconce-search-input")!;
+    const input = workspace.element.querySelector<HTMLInputElement>(".svechka-search-input")!;
     input.value = "Volume";
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
     await vi.waitFor(() =>

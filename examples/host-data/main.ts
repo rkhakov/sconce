@@ -1,5 +1,5 @@
-import { Chart } from "sconce";
-import { attachLegend } from "sconce/ui";
+import { Chart } from "svechka";
+import { attachLegend } from "svechka/ui";
 import { demoBars } from "../shared/demo-feed";
 
 const bars = demoBars("EURUSD", "15m", 600);

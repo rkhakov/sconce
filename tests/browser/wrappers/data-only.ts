@@ -1,3 +1,3 @@
-import { parseChartState, resample, sma } from "sconce";
+import { parseChartState, resample, sma } from "svechka";
 
 console.log(parseChartState, resample, sma);

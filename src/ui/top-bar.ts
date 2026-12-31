@@ -31,7 +31,7 @@ const download = (href: string, name: string): void =>
   el("a", { href, download: name.replaceAll(/[^\p{L}\p{N}._-]+/gu, "-") }).click();
 
 const symbolItem = ({ layout, t }: BarContext): Item => {
-  const text = el("span", { class: "sconce-symbol" });
+  const text = el("span", { class: "svechka-symbol" });
   const open = button({ label: t("Change symbol"), text, icon: ICONS.search });
   open.addEventListener("click", () => {
     const { active: chart } = layout;
@@ -71,10 +71,10 @@ const QUICK_TIMEFRAMES: readonly Timeframe[] = ["1m", "5m", "15m", "1h", "4h", "
 const QUICK_LIMIT = 8;
 
 const timeframeItem = ({ layout, options, t }: BarContext): Item => {
-  const quick = el("div", { class: "sconce-quick", role: "group", "aria-label": t("Timeframe") });
+  const quick = el("div", { class: "svechka-quick", role: "group", "aria-label": t("Timeframe") });
   const text = el("span");
   const more = button({ label: t("Timeframe"), text, icon: ICONS.chevron });
-  more.classList.add("sconce-timeframe-menu");
+  more.classList.add("svechka-timeframe-menu");
   const pick = (timeframe: Timeframe) => layout.active.setMarket({ timeframe });
   attachMenu(more, () => {
     const chart = layout.active;
@@ -159,7 +159,7 @@ const chartTypeItem = ({ layout, t }: BarContext): Item => {
 };
 
 const indicatorsItem = ({ layout, t }: BarContext): Item => {
-  const text = el("span", { class: "sconce-wide-only" }, t("Indicators"));
+  const text = el("span", { class: "svechka-wide-only" }, t("Indicators"));
   const open = button({ label: t("Indicators"), text, icon: ICONS.indicators });
   open.addEventListener("click", () => {
     const { active: chart } = layout;
@@ -346,7 +346,7 @@ const stateItem = ({ layout, root, t }: BarContext): Item => {
   const exportState = () => {
     const json = JSON.stringify(layout.getState(), null, 2);
     const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
-    download(url, "sconce-charts.json");
+    download(url, "svechka-charts.json");
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
   const importState = async (file: File) => {
@@ -450,11 +450,11 @@ export const createTopBar = (context: BarContext) => {
   const lastChartItem = names.findLastIndex((name) => !PAGE_ITEMS.includes(name));
   const element = el(
     "div",
-    { class: "sconce-top-bar", role: "group", "aria-label": t("Chart controls") },
+    { class: "svechka-top-bar", role: "group", "aria-label": t("Chart controls") },
     ...items.map(({ elements }, i) =>
       el(
         "div",
-        { class: i === lastChartItem + 1 ? "sconce-group sconce-far" : "sconce-group" },
+        { class: i === lastChartItem + 1 ? "svechka-group svechka-far" : "svechka-group" },
         ...elements,
       ),
     ),

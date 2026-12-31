@@ -6,8 +6,8 @@ import { defineConfig } from "tsup";
 
 // TypeScript writes no declarations for sources whose path contains `node_modules`, and a package
 // manager may build a git dependency in such a place. This link gives them a path without it.
-const temporary = mkdtempSync(join(tmpdir(), "sconce-"));
-const root = join(temporary, "sconce");
+const temporary = mkdtempSync(join(tmpdir(), "svechka-"));
+const root = join(temporary, "svechka");
 symlinkSync(process.cwd(), root, "junction");
 process.on("exit", () => rmSync(temporary, { recursive: true }));
 
@@ -31,16 +31,16 @@ export default defineConfig([
     format: "esm",
     target: "es2022",
     dts: true,
-    external: ["sconce", /\.svelte$/],
+    external: ["svechka", /\.svelte$/],
     onSuccess: async () => {
       for (const name of ["Chart.svelte", "Workspace.svelte"])
         await copyFile(`src/svelte/${name}`, `dist/svelte/${name}`);
     },
   },
   {
-    entry: { sconce: "src/global.ts" },
+    entry: { svechka: "src/global.ts" },
     format: "iife",
-    globalName: "Sconce",
+    globalName: "Svechka",
     target: "es2022",
     minify: true,
   },

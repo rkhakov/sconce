@@ -576,7 +576,7 @@ describe("options that make no sense", () => {
     const wrong = { version: 7 } as unknown as ChartState;
     expect(() => makeChart({ state: wrong })).toThrow(StateError);
     expect(() => makeChart({ indicators: ["nope"] })).toThrow("nope");
-    expect(document.querySelector(".sconce")).toBeNull();
+    expect(document.querySelector(".svechka")).toBeNull();
   });
 });
 

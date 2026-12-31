@@ -8,7 +8,7 @@
 </picture>
 
 ```ts
-import { ChartLayout } from "sconce";
+import { ChartLayout } from "svechka";
 
 const layout = new ChartLayout(container, {
   layout: "4",
@@ -72,8 +72,8 @@ A minute chart does not follow a weekly chart without end. If the time is more t
 Charts come and go with the grid. `onChart` runs for each new chart, and the function that it returns runs when that chart goes away.
 
 ```ts
-import { ChartLayout } from "sconce";
-import { attachLegend } from "sconce/ui";
+import { ChartLayout } from "svechka";
+import { attachLegend } from "svechka/ui";
 
 new ChartLayout(container, {
   layout: "2h",

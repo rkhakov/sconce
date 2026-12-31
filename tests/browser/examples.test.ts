@@ -46,7 +46,7 @@ describe("The examples", () => {
     });
     await page.goto(`${server.resolvedUrls!.local[0]}${name}/`);
     const colorsOfEachChart = () =>
-      page.locator(".sconce-surface > canvas:first-child").evaluateAll((canvases) =>
+      page.locator(".svechka-surface > canvas:first-child").evaluateAll((canvases) =>
         (canvases as HTMLCanvasElement[]).map((canvas) => {
           if (!canvas.width || !canvas.height) return 0;
           // A copy, because Chrome warns about canvases that are read more than once.

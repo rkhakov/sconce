@@ -25,19 +25,19 @@ const pages = [
 /** Values that the short examples use without saying where they come from. */
 const GIVEN = `
 declare const container: HTMLElement;
-declare const feed: import("sconce").Datafeed;
-declare const bars: import("sconce").BarInput[];
-declare const chart: import("sconce").Chart;
-declare const layout: import("sconce").ChartLayout;
+declare const feed: import("svechka").Datafeed;
+declare const bars: import("svechka").BarInput[];
+declare const chart: import("svechka").Chart;
+declare const layout: import("svechka").ChartLayout;
 `;
 
 /** Where each entry of the package starts. Vue components have no members to compare. */
 const ENTRIES = {
-  sconce: "src/index.ts",
-  "sconce/ui": "src/ui/index.ts",
-  "sconce/react": "src/react.tsx",
-  "sconce/svelte": "src/svelte/index.ts",
-  "sconce/element": "src/element.ts",
+  svechka: "src/index.ts",
+  "svechka/ui": "src/ui/index.ts",
+  "svechka/react": "src/react.tsx",
+  "svechka/svelte": "src/svelte/index.ts",
+  "svechka/element": "src/element.ts",
 };
 
 /** The TypeScript blocks as files, by path. "```ts name.ts" lets another block import a block. */
@@ -163,7 +163,7 @@ describe("The documentation", () => {
     const text = read("docs/theming.md").replaceAll(/ +/g, " ");
     for (const token of THEME_TOKENS)
       expect(text).toContain(
-        `| \`--sconce-${token}\` | \`${LIGHT[token]}\` | \`${DARK[token]}\` |`,
+        `| \`--svechka-${token}\` | \`${LIGHT[token]}\` | \`${DARK[token]}\` |`,
       );
   });
 

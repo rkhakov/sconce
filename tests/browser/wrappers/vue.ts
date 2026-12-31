@@ -1,4 +1,4 @@
-import { Chart, Workspace } from "sconce/vue";
+import { Chart, Workspace } from "svechka/vue";
 import { createApp, h, shallowRef } from "vue";
 import { start } from "./page";
 

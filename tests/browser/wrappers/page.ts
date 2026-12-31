@@ -4,8 +4,8 @@ import {
   sourceValues,
   type Chart,
   type ChartOptions,
-} from "sconce";
-import type { Workspace } from "sconce/ui";
+} from "svechka";
+import type { Workspace } from "svechka/ui";
 import { demoFeed } from "../../../examples/shared/demo-feed";
 
 /** What every page of this folder offers to the test, whatever framework it uses. */
@@ -18,7 +18,7 @@ declare global {
   }
 }
 
-/** Fails to open on a wrapper that has registries of its own instead of those of `sconce`. */
+/** Fails to open on a wrapper that has registries of its own instead of those of `svechka`. */
 registerIndicator(
   defineIndicator({
     type: "typicalPrice",

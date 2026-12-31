@@ -1,18 +1,18 @@
 {
-  "name": "sconce",
+  "name": "svechka",
   "version": "0.1.0",
   "description": "Embeddable financial charts: candles, indicators, drawing tools, multi-chart layouts. No trading, no data fetching, no runtime dependencies.",
   "license": "MIT",
-  "homepage": "https://github.com/rkhakov/sconce#readme",
-  "bugs": "https://github.com/rkhakov/sconce/issues",
+  "homepage": "https://github.com/rkhakov/svechka#readme",
+  "bugs": "https://github.com/rkhakov/svechka/issues",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rkhakov/sconce.git"
+    "url": "git+https://github.com/rkhakov/svechka.git"
   },
   "type": "module",
   "sideEffects": [
     "./dist/element.js",
-    "./dist/sconce.global.js"
+    "./dist/svechka.global.js"
   ],
   "exports": {
     ".": {
@@ -40,7 +40,7 @@
       "types": "./dist/element.d.ts",
       "default": "./dist/element.js"
     },
-    "./global": "./dist/sconce.global.js"
+    "./global": "./dist/svechka.global.js"
   },
   "files": [
     "dist"

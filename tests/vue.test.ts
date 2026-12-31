@@ -108,10 +108,10 @@ describe("Vue chart", () => {
   it("removes the chart with the component", () => {
     const onDestroy = vi.fn();
     mount(Chart, { onDestroy });
-    expect(container.querySelectorAll(".sconce")).toHaveLength(1);
+    expect(container.querySelectorAll(".svechka")).toHaveLength(1);
     app.unmount();
     expect(onDestroy).toHaveBeenCalledOnce();
-    expect(container.querySelectorAll(".sconce")).toHaveLength(0);
+    expect(container.querySelectorAll(".svechka")).toHaveLength(0);
   });
 });
 

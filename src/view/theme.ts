@@ -1,5 +1,5 @@
 /**
- * Theme tokens. Every token is a CSS variable (`--sconce-up`, `--sconce-series1`, …) that a page can
+ * Theme tokens. Every token is a CSS variable (`--svechka-up`, `--svechka-series1`, …) that a page can
  * set on the chart container or any ancestor. The canvas reads the resolved values, so `var()`,
  * `light-dark()`, `oklch()` and `color-mix()` all work.
  */
@@ -119,7 +119,7 @@ export const isColor = (color: string): boolean => {
 
 /** CSS value of a token: what the page set, or the built-in color for the current scheme. */
 export const tokenValue = (token: keyof ThemeColors): string =>
-  `var(--sconce-${token}, light-dark(${LIGHT[token]}, ${DARK[token]}))`;
+  `var(--svechka-${token}, light-dark(${LIGHT[token]}, ${DARK[token]}))`;
 
 /** Private copies (`--_up`) that a chart's own `colors` can override without touching the page's. */
 export const themeVariables = THEME_TOKENS.map(

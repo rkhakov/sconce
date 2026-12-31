@@ -1,8 +1,8 @@
-# Sconce
+# Svechka
 
-Sconce is a TypeScript library that draws financial charts in a web page: candles and other price series, indicators, drawing tools, and grids of up to nine charts. It works with plain JavaScript, React, Vue, and Svelte, and as a web component.
+Svechka is a TypeScript library that draws financial charts in a web page: candles and other price series, indicators, drawing tools, and grids of up to nine charts. It works with plain JavaScript, React, Vue, and Svelte, and as a web component.
 
-Sconce is for analysis only. It has no orders, positions, or alerts, and it never requests data. Your code hands over the bars.
+Svechka is for analysis only. It has no orders, positions, or alerts, and it never requests data. Your code hands over the bars.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/workspace-dark.png" />
@@ -19,27 +19,9 @@ Sconce is for analysis only. It has no orders, positions, or alerts, and it neve
 
 ## Install
 
-Sconce is not on npm yet. Build a package from the source and install that file. You need Node 22 or later and pnpm.
-
 ```sh
-git clone https://github.com/rkhakov/sconce.git
-cd sconce
-pnpm install
-pnpm pack
+npm install svechka
 ```
-
-`pnpm pack` builds the library and writes `sconce-0.1.0.tgz`. Then, in your app:
-
-```sh
-npm install ../sconce/sconce-0.1.0.tgz
-```
-
-There are two other ways:
-
-- **From a folder.** This needs pnpm in your app as well. Run `pnpm build` in Sconce, then `pnpm add file:../sconce` in your app. Avoid `npm install ../sconce`. It links the folder, and the link brings a second copy of React with it, which breaks hooks.
-- **From git.** Run `npm install git+https://github.com/rkhakov/sconce.git`, which also builds the package. npm 12 refuses packages from git until you add the line `allow-git=root` to `.npmrc` in your app. The pnpm command is `pnpm add git+https://github.com/rkhakov/sconce.git`. It stops and asks you to add the package to `allowBuilds` in `pnpm-workspace.yaml`. Add the line it prints and run the command again.
-
-Once the package is published, `npm install sconce` will replace all of this. The imports below stay the same.
 
 ## Quick start
 
@@ -48,7 +30,7 @@ A chart fills its container, so give the container a height. `Workspace` is a ch
 ### Plain JavaScript or TypeScript
 
 ```ts
-import { Workspace } from "sconce/ui";
+import { Workspace } from "svechka/ui";
 
 const bars = [
   { time: Date.UTC(2026, 0, 5), open: 100, high: 104, low: 99, close: 103, volume: 1200 },
@@ -66,8 +48,8 @@ new Workspace(document.getElementById("chart")!, {
 ### React
 
 ```tsx
-import type { BarInput } from "sconce";
-import { Workspace } from "sconce/react";
+import type { BarInput } from "svechka";
+import { Workspace } from "svechka/react";
 
 export const PriceChart = ({ bars }: { bars: BarInput[] }) => (
   <Workspace
@@ -77,14 +59,14 @@ export const PriceChart = ({ bars }: { bars: BarInput[] }) => (
 );
 ```
 
-`sconce/react` also has `Chart`, whose props are the [chart options](docs/api.md#chartoptions). Its `ref` is the `Chart` instance.
+`svechka/react` also has `Chart`, whose props are the [chart options](docs/api.md#chartoptions). Its `ref` is the `Chart` instance.
 
 ### Vue
 
 ```vue
 <script setup lang="ts">
-import type { BarInput } from "sconce";
-import { Chart } from "sconce/vue";
+import type { BarInput } from "svechka";
+import { Chart } from "svechka/vue";
 
 defineProps<{ bars: BarInput[] }>();
 </script>
@@ -104,8 +86,8 @@ defineProps<{ bars: BarInput[] }>();
 
 ```svelte
 <script lang="ts">
-  import type { BarInput } from "sconce";
-  import { Chart } from "sconce/svelte";
+  import type { BarInput } from "svechka";
+  import { Chart } from "svechka/svelte";
 
   let { bars }: { bars: BarInput[] } = $props();
 </script>
@@ -116,16 +98,16 @@ defineProps<{ bars: BarInput[] }>();
 ### Web component
 
 ```html
-<sconce-chart symbol="ACME" timeframe="1d" style="height: 480px"></sconce-chart>
+<svechka-chart symbol="ACME" timeframe="1d" style="height: 480px"></svechka-chart>
 
 <script type="module">
-  import "sconce/element";
+  import "svechka/element";
 
-  document.querySelector("sconce-chart").data = await (await fetch("/bars.json")).json();
+  document.querySelector("svechka-chart").data = await (await fetch("/bars.json")).json();
 </script>
 ```
 
-Without a bundler, load `dist/sconce.global.js` with a script tag. It defines the element and puts every export on `window.Sconce`.
+Without a bundler, load `dist/svechka.global.js` with a script tag. It defines the element and puts every export on `window.Svechka`.
 
 The [examples](examples) folder has a page for each of these. Run `pnpm dev` and open the address it prints.
 
@@ -134,8 +116,8 @@ The [examples](examples) folder has a page for each of these. Run `pnpm dev` and
 Pass a `feed` instead of `data` when the user can change the symbol or timeframe, or scroll back in time. Only `getBars` is required.
 
 ```ts
-import type { BarInput, Datafeed } from "sconce";
-import { Workspace } from "sconce/ui";
+import type { BarInput, Datafeed } from "svechka";
+import { Workspace } from "svechka/ui";
 
 const feed: Datafeed = {
   async getBars({ symbol, timeframe, before, limit, signal }) {
@@ -160,7 +142,7 @@ The feed can also send live bars, describe symbols, and answer the symbol search
 One `Workspace` holds up to nine charts. Each has its own symbol, timeframe, indicators, and drawings. `sync` lists what they share.
 
 ```ts
-import { Workspace } from "sconce/ui";
+import { Workspace } from "svechka/ui";
 
 const { layout } = new Workspace(container, {
   layout: "4",
@@ -183,8 +165,8 @@ layout.maximize(0);
 `persist` restores a saved state and then saves after every change. This one keeps the state in the browser:
 
 ```ts
-import { localStorageStore, persist } from "sconce";
-import { Workspace } from "sconce/ui";
+import { localStorageStore, persist } from "svechka";
+import { Workspace } from "svechka/ui";
 
 const workspace = new Workspace(container, {
   chart: { feed, symbol: "BTCUSDT", timeframe: "1h" },
@@ -213,27 +195,27 @@ Colors follow the CSS `color-scheme` of the page. To change one, set its variabl
 
 ```css
 .my-chart {
-  --sconce-background: var(--card);
-  --sconce-up: oklch(0.6 0.13 160);
-  --sconce-font: "Inter", sans-serif;
+  --svechka-background: var(--card);
+  --svechka-up: oklch(0.6 0.13 160);
+  --svechka-font: "Inter", sans-serif;
 }
 ```
 
-| Variable                                 | What it colors                                |
-| ---------------------------------------- | --------------------------------------------- |
-| `--sconce-background`                    | The chart                                     |
-| `--sconce-panel`                         | Toolbars, menus, and dialogs                  |
-| `--sconce-text`                          | Main text                                     |
-| `--sconce-muted`                         | Axis labels and secondary text                |
-| `--sconce-grid`                          | Grid lines                                    |
-| `--sconce-border`                        | Lines between panes, axes, and toolbars       |
-| `--sconce-crosshair`                     | Crosshair lines                               |
-| `--sconce-label`, `--sconce-labelText`   | The crosshair's labels on the axes            |
-| `--sconce-up`, `--sconce-down`           | Rising and falling bars                       |
-| `--sconce-accent`                        | Selection, focus, and new drawings            |
-| `--sconce-series1` to `--sconce-series8` | Indicator lines                               |
-| `--sconce-font`                          | Not a color: the font of the chart and its UI |
-| `--sconce-radius`                        | Not a color: the corner radius of UI controls |
+| Variable                                   | What it colors                                |
+| ------------------------------------------ | --------------------------------------------- |
+| `--svechka-background`                     | The chart                                     |
+| `--svechka-panel`                          | Toolbars, menus, and dialogs                  |
+| `--svechka-text`                           | Main text                                     |
+| `--svechka-muted`                          | Axis labels and secondary text                |
+| `--svechka-grid`                           | Grid lines                                    |
+| `--svechka-border`                         | Lines between panes, axes, and toolbars       |
+| `--svechka-crosshair`                      | Crosshair lines                               |
+| `--svechka-label`, `--svechka-labelText`   | The crosshair's labels on the axes            |
+| `--svechka-up`, `--svechka-down`           | Rising and falling bars                       |
+| `--svechka-accent`                         | Selection, focus, and new drawings            |
+| `--svechka-series1` to `--svechka-series8` | Indicator lines                               |
+| `--svechka-font`                           | Not a color: the font of the chart and its UI |
+| `--svechka-radius`                         | Not a color: the corner radius of UI controls |
 
 [Theming](docs/theming.md) has the default values and explains how to follow a `.dark` class.
 
@@ -242,7 +224,7 @@ Colors follow the CSS `color-scheme` of the page. To change one, set its variabl
 An indicator describes its parameters and its plots, and computes one value per bar. The settings dialog, the legend, and the saved state use the same description.
 
 ```ts
-import { defineIndicator, registerIndicator, sourceField, sourceValues } from "sconce";
+import { defineIndicator, registerIndicator, sourceField, sourceValues } from "svechka";
 
 registerIndicator(
   defineIndicator({
@@ -274,7 +256,7 @@ Register it before you create a chart. Then add it with `indicators: ["roc"]` or
 A drawing tool turns its anchors into shapes. What you return is painted, and it is also what the user can click.
 
 ```ts
-import { defineDrawing, registerDrawing } from "sconce";
+import { defineDrawing, registerDrawing } from "svechka";
 
 registerDrawing(
   defineDrawing({
@@ -319,21 +301,21 @@ Register it before you create a chart. The drawing bar of a `Workspace` then has
 
 ## Browsers
 
-Sconce uses CSS `light-dark()` and the Popover API. By that measure it needs Chrome or Edge 123, Safari 17.5, or Firefox 125. It is tested in Chrome only. Reports about the others are welcome.
+Svechka uses CSS `light-dark()` and the Popover API. By that measure it needs Chrome or Edge 123, Safari 17.5, or Firefox 125. It is tested in Chrome only. Reports about the others are welcome.
 
 ## Size
 
 | What you import                 | Minified | Gzipped |
 | ------------------------------- | -------- | ------- |
-| `Chart` from `sconce`           | 88 KB    | 32 KB   |
-| `Workspace` from `sconce/ui`    | 151 KB   | 51 KB   |
+| `Chart` from `svechka`          | 88 KB    | 32 KB   |
+| `Workspace` from `svechka/ui`   | 151 KB   | 51 KB   |
 | `Workspace` with Russian (`ru`) | 160 KB   | 55 KB   |
 
 A production build with Vite 8 grows by about this much with version 0.1.0. The React, Vue, and Svelte components add 2 KB, or 1 KB gzipped.
 
 ## Documentation
 
-- [Put Sconce into an existing React or Next.js app](docs/integration.md)
+- [Put Svechka into an existing React or Next.js app](docs/integration.md)
 - [Load data](docs/datafeed.md)
 - [Save and restore](docs/state.md)
 - [Theming](docs/theming.md)

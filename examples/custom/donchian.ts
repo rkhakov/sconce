@@ -1,4 +1,4 @@
-import { defineIndicator, highest, lowest, sourceValues } from "sconce";
+import { defineIndicator, highest, lowest, sourceValues } from "svechka";
 
 /** The highest high and the lowest low of the last bars, and the line half way between them. */
 export const donchian = defineIndicator({

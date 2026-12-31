@@ -27,7 +27,7 @@ export const el = <K extends keyof HTMLElementTagNameMap>(
 export const icon = (markup: string): SVGSVGElement => {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("class", "sconce-icon");
+  svg.setAttribute("class", "svechka-icon");
   svg.setAttribute("aria-hidden", "true");
   svg.innerHTML = markup;
   return svg;
@@ -53,7 +53,7 @@ export const button = ({
     "button",
     {
       type: "button",
-      class: `sconce-button ${extra}`.trim(),
+      class: `svechka-button ${extra}`.trim(),
       "aria-label": label,
       title: label,
       click,
@@ -80,7 +80,7 @@ export const setPressed = (element: HTMLElement, pressed: boolean): void =>
 
 /** For when the focused button goes away: the page would get the focus, and shortcuts would stop. */
 export const focusChart = (chart: Chart): void =>
-  chart.element.querySelector<HTMLElement>(".sconce-surface")!.focus({ preventScroll: true });
+  chart.element.querySelector<HTMLElement>(".svechka-surface")!.focus({ preventScroll: true });
 
 export const setDisabled = (element: HTMLButtonElement, disabled: boolean, chart: Chart): void => {
   if (disabled && element.matches(":focus")) focusChart(chart);

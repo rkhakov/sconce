@@ -21,7 +21,7 @@ export const selectInput = <V extends string>(
 ): HTMLSelectElement => {
   const select = el(
     "select",
-    { class: "sconce-input", change: () => set(select.value as V) },
+    { class: "svechka-input", change: () => set(select.value as V) },
     ...options.map((option) => el("option", { value: option.value }, option.label)),
   );
   select.value = value;
@@ -30,7 +30,7 @@ export const selectInput = <V extends string>(
 
 export const checkbox = (checked: boolean, set: (checked: boolean) => void): HTMLInputElement => {
   const input = el("input", {
-    class: "sconce-checkbox",
+    class: "svechka-checkbox",
     type: "checkbox",
     checked,
     change: () => set(input.checked),
@@ -45,7 +45,7 @@ export const numberInput = (
 ): HTMLInputElement => {
   let last = value;
   const input = el("input", {
-    class: "sconce-input sconce-number",
+    class: "svechka-input svechka-number",
     type: "number",
     inputmode: "decimal",
     min: field.min,
@@ -68,7 +68,7 @@ const shareInput = (field: NumberField, value: number, set: (value: number) => v
   const output = el("output");
   const show = () => (output.textContent = `${Math.round(input.valueAsNumber * 100)}%`);
   const input = el("input", {
-    class: "sconce-range",
+    class: "svechka-range",
     type: "range",
     min: field.min,
     max: field.max,
@@ -106,7 +106,7 @@ const controls = (
       // Texts on the chart have several lines.
       const lines = (value as string).split("\n").length;
       const input = el("textarea", {
-        class: "sconce-input sconce-textarea",
+        class: "svechka-input svechka-textarea",
         rows: lines,
         input: () => set(input.value),
       });
@@ -127,8 +127,8 @@ export const fieldRows = (
     // A label would pass clicks inside the open palette on to the button that opened it.
     el(
       field.kind === "color" ? "div" : "label",
-      { class: "sconce-row" },
-      el("span", { class: "sconce-row-label" }, t(field.label)),
+      { class: "svechka-row" },
+      el("span", { class: "svechka-row-label" }, t(field.label)),
       ...controls(t, field, values[key] ?? field.default, (value) => set(key, value)),
     ),
   );

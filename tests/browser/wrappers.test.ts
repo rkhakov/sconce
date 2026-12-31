@@ -11,7 +11,7 @@ import { chromium, type Browser, type Page } from "playwright-core";
 import { build, type Rolldown } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-/** These tests use the built package the way an app does: `sconce/react` comes from `dist`. */
+/** These tests use the built package the way an app does: `svechka/react` comes from `dist`. */
 const run = promisify(execFile);
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const pages = fileURLToPath(new URL("./wrappers", import.meta.url));
@@ -22,7 +22,7 @@ const STYLE = `<style>
   .workspace { height: 400px; }
 </style>`;
 const APP = `<div id="app"></div>`;
-const ELEMENT = `<sconce-chart symbol="BTCUSDT" timeframe="1h" theme="light"></sconce-chart>`;
+const ELEMENT = `<svechka-chart symbol="BTCUSDT" timeframe="1h" theme="light"></svechka-chart>`;
 const BODIES: Record<string, string> = {
   react: `${APP}<script type="module" src="/react.js"></script>`,
   vue: `${APP}<script type="module" src="/vue.js"></script>`,
@@ -31,9 +31,9 @@ const BODIES: Record<string, string> = {
   global: `${ELEMENT}
     <script>
       const bar = { time: 0, open: 1, high: 2, low: 1, close: 2 };
-      document.querySelector("sconce-chart").data = [bar];
+      document.querySelector("svechka-chart").data = [bar];
     </script>
-    <script src="/sconce.global.js"></script>`,
+    <script src="/svechka.global.js"></script>`,
 };
 
 const bundle = async (...names: string[]) => {
@@ -63,7 +63,7 @@ beforeAll(async () => {
   const files = new Map(
     output.map((file) => [`/${file.fileName}`, file.type === "chunk" ? file.code : file.source]),
   );
-  files.set("/sconce.global.js", await readFile(`${root}/dist/sconce.global.js`));
+  files.set("/svechka.global.js", await readFile(`${root}/dist/svechka.global.js`));
   server = createServer(({ url = "" }, response) => {
     const file = files.get(url);
     response.setHeader("content-type", file ? "text/javascript" : "text/html");
@@ -132,12 +132,12 @@ describe.each(["react", "vue", "svelte", "element"])("The %s package", (name) =>
   });
 });
 
-describe("<sconce-chart>", () => {
+describe("<svechka-chart>", () => {
   it("looks the same after it was moved to the document of another window", async () => {
     const { page, errors } = await open("element");
     await loaded(page, "BTCUSDT");
     const seen = await page.evaluate(async () => {
-      const element = document.querySelector("sconce-chart")!;
+      const element = document.querySelector("svechka-chart")!;
       const look = () => {
         const chart = element.workspace!.layout.active.element;
         const { height, backgroundColor, position } = getComputedStyle(chart);
@@ -159,15 +159,15 @@ describe("<sconce-chart>", () => {
 });
 
 describe("The script for plain pages", () => {
-  it("defines the element and offers everything as Sconce", async () => {
+  it("defines the element and offers everything as Svechka", async () => {
     const { page, errors } = await open("global");
     const names = await page.evaluate(() => {
-      const { Sconce } = window as unknown as { Sconce: Record<string, unknown> };
-      return ["Chart", "Workspace", "ru", "registerIndicator"].filter((name) => !Sconce[name]);
+      const { Svechka } = window as unknown as { Svechka: Record<string, unknown> };
+      return ["Chart", "Workspace", "ru", "registerIndicator"].filter((name) => !Svechka[name]);
     });
     expect(names).toEqual([]);
     const chart = await page.evaluate(() => {
-      const { symbol, bars } = document.querySelector("sconce-chart")!.workspace!.layout.active;
+      const { symbol, bars } = document.querySelector("svechka-chart")!.workspace!.layout.active;
       return { symbol, bars: bars.length };
     });
     // The page set the bars before the script had defined the element.
@@ -183,8 +183,8 @@ describe("An app that only shows a chart", () => {
       bundle(...names).then((output) =>
         output.map((file) => (file.type === "chunk" ? file.code : "")).join(),
       );
-    expect(await code(["react.tsx"])).toContain("sconce-top-bar");
-    expect(await code(["chart-only.ts"])).not.toContain("sconce-top-bar");
+    expect(await code(["react.tsx"])).toContain("svechka-top-bar");
+    expect(await code(["chart-only.ts"])).not.toContain("svechka-top-bar");
   });
 });
 
@@ -196,7 +196,7 @@ describe("An app that only works with bars and saved states", () => {
 });
 
 describe("On a server", () => {
-  it.each(["sconce", "sconce/ui", "sconce/react", "sconce/vue", "sconce/element"])(
+  it.each(["svechka", "svechka/ui", "svechka/react", "svechka/vue", "svechka/element"])(
     "%s can be imported",
     async (name) => {
       const script = `import(${JSON.stringify(name)}).then((all) => console.log(Object.keys(all).length))`;

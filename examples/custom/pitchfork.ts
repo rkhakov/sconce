@@ -1,4 +1,4 @@
-import { defineDrawing, type Point, type Shape } from "sconce";
+import { defineDrawing, type Point, type Shape } from "svechka";
 
 /** Andrews' pitchfork: a line from the first point through the middle of the other two. */
 export const pitchfork = defineDrawing({

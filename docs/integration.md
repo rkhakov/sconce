@@ -1,4 +1,4 @@
-# Put Sconce into an existing React or Next.js app
+# Put Svechka into an existing React or Next.js app
 
 This guide is for an app that already has its own data, theme, and users. The example is a page that shows one closed trade: candles around it, a marker for each fill, and a line from entry to exit.
 
@@ -7,8 +7,8 @@ This guide is for an app that already has its own data, theme, and users. The ex
 ```tsx
 "use client";
 
-import { persist, type BarInput, type Marker, type Overlay, type Timeframe } from "sconce";
-import { Chart } from "sconce/react";
+import { persist, type BarInput, type Marker, type Overlay, type Timeframe } from "svechka";
+import { Chart } from "svechka/react";
 import { useMemo } from "react";
 import { chartStore } from "./chart-store";
 
@@ -123,9 +123,9 @@ Keep `feed`, `data`, `markers`, `overlays`, and `formatPrice` the same between r
 
 ## Next.js
 
-`sconce/react` is marked with `"use client"`, and all entries can be imported on the server. There the component renders an empty `<div>`, and the chart appears in the browser. You do not need `dynamic` with `ssr: false`, although it does keep the library out of the first bundle of the page.
+`svechka/react` is marked with `"use client"`, and all entries can be imported on the server. There the component renders an empty `<div>`, and the chart appears in the browser. You do not need `dynamic` with `ssr: false`, although it does keep the library out of the first bundle of the page.
 
-In a module that every page loads, such as a list of all user settings, import only types from `sconce`. A value such as `parseLayoutState` brings most of the library along. Check a saved state where the chart is.
+In a module that every page loads, such as a list of all user settings, import only types from `svechka`. A value such as `parseLayoutState` brings most of the library along. Check a saved state where the chart is.
 
 ## Bars and fills
 
@@ -143,15 +143,15 @@ Map the variables of your app on the class of the chart:
 
 ```css
 .trade-chart {
-  --sconce-background: var(--card);
-  --sconce-panel: var(--popover);
-  --sconce-text: var(--foreground);
-  --sconce-muted: var(--muted-foreground);
-  --sconce-border: var(--border);
-  --sconce-grid: color-mix(in srgb, var(--border) 50%, transparent);
-  --sconce-accent: var(--primary);
-  --sconce-up: var(--profit);
-  --sconce-down: var(--loss);
+  --svechka-background: var(--card);
+  --svechka-panel: var(--popover);
+  --svechka-text: var(--foreground);
+  --svechka-muted: var(--muted-foreground);
+  --svechka-border: var(--border);
+  --svechka-grid: color-mix(in srgb, var(--border) 50%, transparent);
+  --svechka-accent: var(--primary);
+  --svechka-up: var(--profit);
+  --svechka-down: var(--loss);
 }
 ```
 
@@ -194,8 +194,8 @@ A privacy mode has to cover the rest as well:
 Pass a shorter list of bars. The view stays where it is, and indicators see only what is on the chart.
 
 ```tsx
-import type { BarInput } from "sconce";
-import { Chart } from "sconce/react";
+import type { BarInput } from "svechka";
+import { Chart } from "svechka/react";
 import { useMemo, useState } from "react";
 
 export const Replay = ({ bars }: { bars: BarInput[] }) => {
@@ -243,7 +243,7 @@ To play the bars one by one, a timer that raises `count` is enough. When the use
 `persist` in the example restores the user's indicators, drawings, and settings and saves each change. Its store talks to your backend:
 
 ```ts chart-store.ts
-import type { ChartState, StateStore } from "sconce";
+import type { ChartState, StateStore } from "svechka";
 
 /** One state per user. The backend knows the user from the session. */
 const URL = "/api/chart-state";
@@ -279,9 +279,9 @@ Drawings are kept per symbol, so the user finds their lines again on the next tr
 Use `Workspace` instead of `Chart` to give the user drawing tools and settings. The options of the chart move into the `chart` prop:
 
 ```tsx
-import { ru, type TopBarItem } from "sconce/ui";
-import { Workspace } from "sconce/react";
-import type { BarInput } from "sconce";
+import { ru, type TopBarItem } from "svechka/ui";
+import { Workspace } from "svechka/react";
+import type { BarInput } from "svechka";
 
 const TOP_BAR: TopBarItem[] = ["chartType", "indicators", "history", "screenshot"];
 

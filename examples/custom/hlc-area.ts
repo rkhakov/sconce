@@ -1,4 +1,4 @@
-import { defineChartType } from "sconce";
+import { defineChartType } from "svechka";
 
 /** The close as a line, shaded up to the highs in one color and down to the lows in the other. */
 export const hlcArea = defineChartType({

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
-    <title>Web component · Sconce examples</title>
+    <title>Web component · Svechka examples</title>
     <link rel="stylesheet" href="../shared/page.css" />
   </head>
   <body>
@@ -22,19 +22,19 @@
       <label><input id="tools" type="checkbox" checked /> Drawing tools</label>
     </div>
 
-    <sconce-chart
+    <svechka-chart
       class="chart"
       symbol="BTCUSDT"
       timeframe="1h"
       layout="2h"
       top-bar="symbol timeframe chartType indicators"
-    ></sconce-chart>
+    ></svechka-chart>
 
     <script type="module">
-      import "sconce/element";
+      import "svechka/element";
       import { demoFeed } from "../shared/demo-feed.ts";
 
-      const chart = document.querySelector("sconce-chart");
+      const chart = document.querySelector("svechka-chart");
       chart.feed = demoFeed;
       chart.options = { charts: [{}, { symbol: "SOLUSDT", chartType: "baseline" }] };
 

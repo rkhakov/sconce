@@ -113,7 +113,7 @@ describe("a layout with a wrong option", () => {
       expect(create).toThrow("nope");
       await settled();
       expect(subscribed).toBe(0);
-      expect(document.querySelector(".sconce, .sconce-layout, .sconce-ui")).toBeNull();
+      expect(document.querySelector(".svechka, .svechka-layout, .svechka-ui")).toBeNull();
     }
   });
 });

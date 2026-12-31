@@ -28,7 +28,9 @@ export const useBrowser = () => {
         minify: false,
         lib: { entry: fileURLToPath(new URL("./page.ts", import.meta.url)), formats: ["es"] },
       },
-      resolve: { alias: { sconce: fileURLToPath(new URL("../../src/index.ts", import.meta.url)) } },
+      resolve: {
+        alias: { svechka: fileURLToPath(new URL("../../src/index.ts", import.meta.url)) },
+      },
     })) as Rolldown.RolldownOutput[];
     server = createServer(({ url }, response) => {
       const script = url === "/page.js";
@@ -59,7 +61,7 @@ export const useBrowser = () => {
         errors.push(message.text());
     });
     await page.goto(`http://localhost:${(server.address() as AddressInfo).port}/`);
-    await page.waitForFunction(() => "sconce" in window);
+    await page.waitForFunction(() => "svechka" in window);
     return page;
   };
 };

@@ -44,7 +44,7 @@ const declareProps = <O extends object>(types: Record<keyof O, BooleanConstructo
  * is created. For new bars or markers pass a new array: changes inside one are not noticed.
  */
 export const Chart = /* @__PURE__ */ defineComponent({
-  name: "SconceChart",
+  name: "SvechkaChart",
   props: /* @__PURE__ */ declareProps<ChartOptions>({
     symbol: null,
     timeframe: null,
@@ -108,7 +108,7 @@ export const Chart = /* @__PURE__ */ defineComponent({
  * start.
  */
 export const Workspace = /* @__PURE__ */ defineComponent({
-  name: "SconceWorkspace",
+  name: "SvechkaWorkspace",
   props: /* @__PURE__ */ declareProps<WorkspaceOptions>({
     layout: null,
     sync: null,

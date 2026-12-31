@@ -11,7 +11,7 @@ import { mountWorkspace, type MountedWorkspace } from "./update";
 const STYLES = `
 :host { display: block; height: 400px; }
 :host([hidden]) { display: none; }
-.sconce-host { height: 100%; }
+.svechka-host { height: 100%; }
 `;
 
 const ATTRIBUTES = [
@@ -40,7 +40,7 @@ interface Properties {
 }
 
 const invalid = (name: Attribute, value: string, hint: string) =>
-  new Error(`<sconce-chart ${name}="${value}">: ${hint}`);
+  new Error(`<svechka-chart ${name}="${value}">: ${hint}`);
 
 const oneOf = <T extends string>(name: Attribute, value: string, choices: readonly T[]): T => {
   if (!choices.includes(value as T)) throw invalid(name, value, `use one of ${choices.join(", ")}`);
@@ -78,7 +78,7 @@ const withoutEmpty = <T extends object>(values: T): Partial<T> =>
 const Base = globalThis.HTMLElement ?? (class {} as typeof HTMLElement);
 
 /**
- * `<sconce-chart symbol="BTCUSDT" timeframe="1h">`: a `Workspace` in a shadow root, 400px high
+ * `<svechka-chart symbol="BTCUSDT" timeframe="1h">`: a `Workspace` in a shadow root, 400px high
  * unless the page says otherwise.
  *
  * Attributes: `symbol`, `timeframe`, `chart-type`, `scale-mode`, `theme`, `timezone`, `locale` and
@@ -92,7 +92,7 @@ const Base = globalThis.HTMLElement ?? (class {} as typeof HTMLElement);
  * Events: `ready` when a workspace was created, `statechange` when `state` would return something
  * new.
  */
-export class SconceChartElement extends Base {
+export class SvechkaChartElement extends Base {
   static readonly observedAttributes: readonly string[] = ATTRIBUTES;
 
   readonly #container: HTMLElement;
@@ -108,7 +108,7 @@ export class SconceChartElement extends Base {
   constructor() {
     super();
     this.#container = this.ownerDocument.createElement("div");
-    this.#container.className = "sconce-host";
+    this.#container.className = "svechka-host";
     this.attachShadow({ mode: "open" }).append(this.#container);
     adoptStyles(this.#container, STYLES);
     // Properties that were set before the element was defined hide the accessors of this class.
@@ -290,9 +290,10 @@ export class SconceChartElement extends Base {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "sconce-chart": SconceChartElement;
+    "svechka-chart": SvechkaChartElement;
   }
 }
 
 const elements = globalThis.customElements;
-if (elements && !elements.get("sconce-chart")) elements.define("sconce-chart", SconceChartElement);
+if (elements && !elements.get("svechka-chart"))
+  elements.define("svechka-chart", SvechkaChartElement);

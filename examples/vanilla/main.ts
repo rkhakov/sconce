@@ -1,4 +1,4 @@
-import { Workspace } from "sconce/ui";
+import { Workspace } from "svechka/ui";
 import { demoFeed } from "../shared/demo-feed";
 
 new Workspace(document.getElementById("chart")!, {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Chart, type ChartOptions } from "sconce";
+  import { Chart, type ChartOptions } from "svechka";
   import { onMount, untrack } from "svelte";
   import { copyChartOptions, forwardEvents, updateChart } from "../update.js";
   import type { ChartProps } from "./index.js";

@@ -3,7 +3,7 @@
 ## Add and change
 
 ```ts
-import { Chart } from "sconce";
+import { Chart } from "svechka";
 
 const chart = new Chart(container, {
   feed,
@@ -96,7 +96,7 @@ The context has the `timeframe` of the bars and the `timezone` in which days beg
 `sourceField` is the "Source" setting, and `sourceValues` reads that price from every bar. `sma`, `ema`, `rma`, `stdev`, `highest`, `lowest`, and `trueRange` take an array and return one. `gaps(n)` returns `n` times `NaN`.
 
 ```ts
-import { defineIndicator, highest, lowest, registerIndicator, sourceValues } from "sconce";
+import { defineIndicator, highest, lowest, registerIndicator, sourceValues } from "svechka";
 
 registerIndicator(
   defineIndicator({

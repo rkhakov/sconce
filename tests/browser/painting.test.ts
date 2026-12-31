@@ -17,8 +17,8 @@ describe("theme", () => {
   it("comes from CSS variables on any ancestor and follows a class on <html>", async () => {
     const page = await open();
     await page.addStyleTag({
-      content: `body { --sconce-background: rgb(255 0 0) }
-        .dark body { --sconce-background: oklch(from rgb(0 0 255) l c h) }`,
+      content: `body { --svechka-background: rgb(255 0 0) }
+        .dark body { --svechka-background: oklch(from rgb(0 0 255) l c h) }`,
     });
     await page.evaluate(() => void window.mount({ theme: "auto" }));
     expect(await background(page)).toBe(RED);
@@ -41,7 +41,7 @@ describe("theme", () => {
 
   it("is overruled by the chart's own colors, and wrong ones are ignored", async () => {
     const page = await open();
-    await page.addStyleTag({ content: "body { --sconce-background: rgb(255 0 0) }" });
+    await page.addStyleTag({ content: "body { --svechka-background: rgb(255 0 0) }" });
     await page.evaluate(() => void window.mount({ colors: { background: "lime" } }));
     expect(await background(page)).toBe(GREEN);
     await page.evaluate(() => window.subject.setOptions({ colors: { background: "greenish" } }));
@@ -52,14 +52,14 @@ describe("theme", () => {
 
   it("works inside a shadow root and in a container that joins the page later", async () => {
     const page = await open();
-    await page.addStyleTag({ content: "body { --sconce-background: rgb(255 0 0) }" });
+    await page.addStyleTag({ content: "body { --svechka-background: rgb(255 0 0) }" });
     const size = await page.evaluate(() => {
       const shadow = document.getElementById("c")!.attachShadow({ mode: "open" });
       const inside = document.createElement("div");
       inside.style.height = "300px";
       shadow.append(inside);
       const options = { data: window.makeBars(50), symbol: "BTC" };
-      window.subject = new window.sconce.Chart(inside, options);
+      window.subject = new window.svechka.Chart(inside, options);
       window.subject.flush();
       return window.subject.element.querySelector("canvas")!.getBoundingClientRect().height;
     });
@@ -68,7 +68,7 @@ describe("theme", () => {
     await page.evaluate(() => {
       const late = document.createElement("div");
       late.style.height = "200px";
-      window.subject = new window.sconce.Chart(late, { data: window.makeBars(50), symbol: "BTC" });
+      window.subject = new window.svechka.Chart(late, { data: window.makeBars(50), symbol: "BTC" });
       document.body.append(late);
     });
     expect(await background(page)).toBe(RED);
@@ -229,12 +229,12 @@ describe("plugins that throw while painting", () => {
   it("are reported once, and everything else is still there", async () => {
     const page = await open();
     const result = await page.evaluate(() => {
-      const { sconce } = window;
+      const { svechka } = window;
       const fail = () => {
         throw new Error("bug");
       };
       const base = { name: "Broken", icon: "", points: 1, style: {} };
-      sconce.registerDrawing({ ...base, type: "broken", shapes: fail });
+      svechka.registerDrawing({ ...base, type: "broken", shapes: fail });
       const chart = window.mount();
       chart.drawings.add({ type: "horizontalLine", points: [{ time: window.START, price: 380 }] });
       chart.drawings.add({ type: "broken", points: [{ time: window.START, price: 380 }] });
@@ -244,7 +244,7 @@ describe("plugins that throw while painting", () => {
         chart.flush();
       }
       const line = window.inked(100, window.view.y(380) - 2, 5, 4);
-      sconce.registerChartType({
+      svechka.registerChartType({
         type: "broken",
         name: "Broken",
         icon: "",

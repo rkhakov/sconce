@@ -38,7 +38,7 @@ Heikin Ashi candles are averages, so their prices are not traded prices. Three t
 A chart type paints the visible bars on a canvas.
 
 ```ts
-import { defineChartType, registerChartType } from "sconce";
+import { defineChartType, registerChartType } from "svechka";
 
 registerChartType(
   defineChartType({

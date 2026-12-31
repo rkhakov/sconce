@@ -15,7 +15,7 @@ import type { WorkspaceOptions } from "./types";
 const handleKey = (event: KeyboardEvent, chart: Chart): void => {
   const { drawings, history } = chart;
   const target = event.target as Element;
-  if (event.defaultPrevented || !target.matches(".sconce-button")) return;
+  if (event.defaultPrevented || !target.matches(".svechka-button")) return;
   if (target.closest("dialog, [popover]")) return;
   const command = event.ctrlKey || event.metaKey;
   const key = event.key.toLowerCase();
@@ -42,9 +42,9 @@ export class Workspace {
   constructor(container: HTMLElement, options: WorkspaceOptions = {}) {
     const { topBar, drawingBar = true, legend = true, messages, onChart } = options;
     const t = translator(messages);
-    const stage = el("div", { class: "sconce-stage" });
-    const body = el("div", { class: "sconce-body" }, stage);
-    this.element = el("div", { class: "sconce-ui" }, body);
+    const stage = el("div", { class: "svechka-stage" });
+    const body = el("div", { class: "svechka-body" }, stage);
+    this.element = el("div", { class: "svechka-ui" }, body);
     container.append(this.element);
     adoptStyles(this.element, UI_STYLES);
 

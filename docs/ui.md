@@ -3,7 +3,7 @@
 `Workspace` puts toolbars, dialogs, and legends around one or more charts. It uses only the public API, so anything it does your code can do too.
 
 ```ts
-import { Workspace } from "sconce/ui";
+import { Workspace } from "svechka/ui";
 
 const workspace = new Workspace(container, {
   chart: { feed, symbol: "BTCUSDT", timeframe: "1h", indicators: ["volume"] },
@@ -43,7 +43,7 @@ The items of the top bar are:
 A journal page that always shows the same trade may need only this:
 
 ```ts
-import { Workspace } from "sconce/ui";
+import { Workspace } from "svechka/ui";
 
 new Workspace(container, {
   topBar: ["chartType", "indicators", "history"],
@@ -60,7 +60,7 @@ When the workspace is 560 pixels wide or less, the drawing tools move to a strip
 The interface is in English. Russian is included:
 
 ```ts
-import { ru, Workspace } from "sconce/ui";
+import { ru, Workspace } from "svechka/ui";
 
 new Workspace(container, {
   messages: ru,
@@ -73,7 +73,7 @@ new Workspace(container, {
 A translation is an object that maps English texts to yours. A text without an entry stays in English. Labels of your own indicators, drawing tools, and chart types are looked up in the same object:
 
 ```ts
-import { ru, type Messages } from "sconce/ui";
+import { ru, type Messages } from "svechka/ui";
 
 const messages: Messages = {
   ...ru,
@@ -113,8 +113,8 @@ In a page that scrolls, set `wheelZoom: false`. The wheel then scrolls the page,
 `attachLegend` shows prices, indicator values, and the loading state on a `Chart` without the rest of the interface. It returns the function that removes the legend.
 
 ```ts
-import { Chart } from "sconce";
-import { attachLegend } from "sconce/ui";
+import { Chart } from "svechka";
+import { attachLegend } from "svechka/ui";
 
 const chart = new Chart(container, { feed, symbol: "BTCUSDT", timeframe: "1h" });
 const removeLegend = attachLegend(chart);
@@ -125,7 +125,7 @@ const removeLegend = attachLegend(chart);
 `Chart` has a method for each control and an event for each change. The registries list what there is to choose from.
 
 ```ts
-import { Chart, chartTypeRegistry, drawingRegistry } from "sconce";
+import { Chart, chartTypeRegistry, drawingRegistry } from "svechka";
 
 const chart = new Chart(container, { feed, symbol: "BTCUSDT", timeframe: "1h" });
 

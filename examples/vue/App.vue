@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { Chart as ChartInstance, Timeframe } from "sconce";
-import { Chart } from "sconce/vue";
+import type { Chart as ChartInstance, Timeframe } from "svechka";
+import { Chart } from "svechka/vue";
 import { ref, useTemplateRef } from "vue";
 import { demoFeed } from "../shared/demo-feed";
 

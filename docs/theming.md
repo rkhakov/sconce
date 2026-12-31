@@ -4,9 +4,9 @@ Every color of the chart and its interface is a CSS variable. The canvas reads t
 
 ```css
 .my-chart {
-  --sconce-background: #fffdf7;
-  --sconce-up: light-dark(#0a7d4f, #3ecf8e);
-  --sconce-down: light-dark(#b3261e, #ff8a80);
+  --svechka-background: #fffdf7;
+  --svechka-up: light-dark(#0a7d4f, #3ecf8e);
+  --svechka-down: light-dark(#b3261e, #ff8a80);
 }
 ```
 
@@ -14,33 +14,33 @@ Set the variables on the container or on any element above it.
 
 ## Variables
 
-| Variable              | Light     | Dark      | What it colors                             |
-| --------------------- | --------- | --------- | ------------------------------------------ |
-| `--sconce-background` | `#ffffff` | `#131316` | The chart, and text on colored axis labels |
-| `--sconce-panel`      | `#ffffff` | `#1c1c20` | Toolbars, menus, and dialogs               |
-| `--sconce-text`       | `#191919` | `#efefef` | Main text and marker labels                |
-| `--sconce-muted`      | `#666666` | `#9c9ca3` | Axis labels and secondary text             |
-| `--sconce-grid`       | `#eeeeec` | `#1f1f24` | Grid lines                                 |
-| `--sconce-border`     | `#dddcd8` | `#2e2e35` | Lines between panes, axes, and toolbars    |
-| `--sconce-crosshair`  | `#8a8a86` | `#77777f` | Crosshair lines                            |
-| `--sconce-label`      | `#2c2c2e` | `#3a3a42` | Background of the crosshair's axis labels  |
-| `--sconce-labelText`  | `#ffffff` | `#ffffff` | Text of the crosshair's axis labels        |
-| `--sconce-up`         | `#00897b` | `#1fa896` | Rising bars                                |
-| `--sconce-down`       | `#d9363e` | `#e5484d` | Falling bars                               |
-| `--sconce-accent`     | `#257de0` | `#338ced` | Selection, focus, and new drawings         |
-| `--sconce-series1`    | `#257de0` | `#338ced` | Indicator lines                            |
-| `--sconce-series2`    | `#f47230` | `#e76624` | Indicator lines                            |
-| `--sconce-series3`    | `#00b894` | `#00a888` | Indicator lines                            |
-| `--sconce-series4`    | `#f2a600` | `#d28e05` | Indicator lines                            |
-| `--sconce-series5`    | `#ee7fac` | `#e24d8b` | Indicator lines                            |
-| `--sconce-series6`    | `#008a17` | `#0aac23` | Indicator lines                            |
-| `--sconce-series7`    | `#6a4ce2` | `#9887ef` | Indicator lines                            |
-| `--sconce-series8`    | `#ec4647` | `#eb6263` | Indicator lines                            |
+| Variable               | Light     | Dark      | What it colors                             |
+| ---------------------- | --------- | --------- | ------------------------------------------ |
+| `--svechka-background` | `#ffffff` | `#131316` | The chart, and text on colored axis labels |
+| `--svechka-panel`      | `#ffffff` | `#1c1c20` | Toolbars, menus, and dialogs               |
+| `--svechka-text`       | `#191919` | `#efefef` | Main text and marker labels                |
+| `--svechka-muted`      | `#666666` | `#9c9ca3` | Axis labels and secondary text             |
+| `--svechka-grid`       | `#eeeeec` | `#1f1f24` | Grid lines                                 |
+| `--svechka-border`     | `#dddcd8` | `#2e2e35` | Lines between panes, axes, and toolbars    |
+| `--svechka-crosshair`  | `#8a8a86` | `#77777f` | Crosshair lines                            |
+| `--svechka-label`      | `#2c2c2e` | `#3a3a42` | Background of the crosshair's axis labels  |
+| `--svechka-labelText`  | `#ffffff` | `#ffffff` | Text of the crosshair's axis labels        |
+| `--svechka-up`         | `#00897b` | `#1fa896` | Rising bars                                |
+| `--svechka-down`       | `#d9363e` | `#e5484d` | Falling bars                               |
+| `--svechka-accent`     | `#257de0` | `#338ced` | Selection, focus, and new drawings         |
+| `--svechka-series1`    | `#257de0` | `#338ced` | Indicator lines                            |
+| `--svechka-series2`    | `#f47230` | `#e76624` | Indicator lines                            |
+| `--svechka-series3`    | `#00b894` | `#00a888` | Indicator lines                            |
+| `--svechka-series4`    | `#f2a600` | `#d28e05` | Indicator lines                            |
+| `--svechka-series5`    | `#ee7fac` | `#e24d8b` | Indicator lines                            |
+| `--svechka-series6`    | `#008a17` | `#0aac23` | Indicator lines                            |
+| `--svechka-series7`    | `#6a4ce2` | `#9887ef` | Indicator lines                            |
+| `--svechka-series8`    | `#ec4647` | `#eb6263` | Indicator lines                            |
 
 Two variables are not colors:
 
-- `--sconce-font` is the font family of the chart and its interface. The default is the system font. If you use a web font, load it before you create the chart, because the canvas does not repaint when a font arrives.
-- `--sconce-radius` is the corner radius of buttons, menus, and dialogs. The default is `6px`.
+- `--svechka-font` is the font family of the chart and its interface. The default is the system font. If you use a web font, load it before you create the chart, because the canvas does not repaint when a font arrives.
+- `--svechka-radius` is the corner radius of buttons, menus, and dialogs. The default is `6px`.
 
 ## Light and dark
 
@@ -69,17 +69,17 @@ The chart reads the colors again when `class`, `style`, `data-theme`, or `data-m
 
 ## Map the variables of your app
 
-If your app has its own color variables, point Sconce's to them:
+If your app has its own color variables, point Svechka's to them:
 
 ```css
 .my-chart {
-  --sconce-background: var(--card);
-  --sconce-panel: var(--card);
-  --sconce-text: var(--foreground);
-  --sconce-muted: var(--muted-foreground);
-  --sconce-border: var(--border);
-  --sconce-grid: color-mix(in srgb, var(--border) 50%, transparent);
-  --sconce-accent: var(--primary);
+  --svechka-background: var(--card);
+  --svechka-panel: var(--card);
+  --svechka-text: var(--foreground);
+  --svechka-muted: var(--muted-foreground);
+  --svechka-border: var(--border);
+  --svechka-grid: color-mix(in srgb, var(--border) 50%, transparent);
+  --svechka-accent: var(--primary);
 }
 ```
 

@@ -1,4 +1,4 @@
-import { Chart, chartTypeRegistry, drawingRegistry, type Timeframe } from "sconce";
+import { Chart, chartTypeRegistry, drawingRegistry, type Timeframe } from "svechka";
 import { demoFeed } from "../shared/demo-feed";
 
 const chart = new Chart(document.getElementById("chart")!, {

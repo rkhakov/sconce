@@ -45,7 +45,7 @@ pnpm test:browser
 ## Rules
 
 - No runtime dependencies.
-- No trading features and no requests for data. Sconce draws what the app gives it.
+- No trading features and no requests for data. Svechka draws what the app gives it.
 - Write indicators, drawing tools, and algorithms from scratch or from their published definition. Do not copy code from other charting libraries.
 - A fix needs a test that fails without it. Test what a user would notice.
 - `src/ui` uses only what `Chart` and `ChartLayout` offer in public.

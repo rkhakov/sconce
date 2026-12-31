@@ -2,19 +2,19 @@
 
 This page lists every public name. The guides explain how to use them. The same descriptions are in the TypeScript types, so your editor shows them as well.
 
-| Import           | What it has                                           |
-| ---------------- | ----------------------------------------------------- |
-| `sconce`         | `Chart`, `ChartLayout`, plugins, state, and all types |
-| `sconce/ui`      | `Workspace`, the legend, and translations             |
-| `sconce/react`   | React components                                      |
-| `sconce/vue`     | Vue components                                        |
-| `sconce/svelte`  | Svelte components                                     |
-| `sconce/element` | The `<sconce-chart>` element                          |
-| `sconce/global`  | One script that puts everything on `window.Sconce`    |
+| Import            | What it has                                           |
+| ----------------- | ----------------------------------------------------- |
+| `svechka`         | `Chart`, `ChartLayout`, plugins, state, and all types |
+| `svechka/ui`      | `Workspace`, the legend, and translations             |
+| `svechka/react`   | React components                                      |
+| `svechka/vue`     | Vue components                                        |
+| `svechka/svelte`  | Svelte components                                     |
+| `svechka/element` | The `<svechka-chart>` element                         |
+| `svechka/global`  | One script that puts everything on `window.Svechka`   |
 
 All times are UTC milliseconds. All sizes are CSS pixels. `on(event, listener)` returns the function that stops listening. Listeners run at once, in the order in which they were added.
 
-## `sconce`: the chart
+## `svechka`: the chart
 
 ### `Chart`
 
@@ -177,7 +177,7 @@ These, and everything in [`ChartSettings`](#chartsettings):
 | `color`    | A CSS color or a [color name](theming.md#color-names-in-settings) |
 | `text`     | Optional label                                                    |
 
-## `sconce`: data
+## `svechka`: data
 
 ### `Datafeed`
 
@@ -248,7 +248,7 @@ A point in data terms: `time` and `price`.
 
 A point in pixels: `x` and `y`.
 
-## `sconce`: indicators
+## `svechka`: indicators
 
 ### `IndicatorManager`
 
@@ -347,7 +347,7 @@ An array of numbers, or a typed array, with one value per bar. `NaN` leaves a ga
 
 `trueRange(bars)` returns the true range of every bar. `gaps(size)` returns `size` times `NaN`.
 
-## `sconce`: drawings
+## `svechka`: drawings
 
 ### `DrawingManager`
 
@@ -444,7 +444,7 @@ A [`PathShape`](#pathshape), [`CircleShape`](#circleshape), or [`TextShape`](#te
 
 `kind: "text"`, `text` with lines split at `\n`, `at`, `color`, and the optional `size`, `bold`, `align`, `baseline`, `background`, `padding`, and `inert`. `align` is `"left"`, `"center"`, or `"right"`. `baseline` is `"top"`, `"middle"`, or `"bottom"`. Together they say which point of the text is at `at`.
 
-## `sconce`: chart types
+## `svechka`: chart types
 
 ### `defineChartType`, `registerChartType`, `chartTypeRegistry`
 
@@ -476,7 +476,7 @@ They work like their counterparts for indicators.
 | `x(index)`        | The center of a bar                                        |
 | `y(price)`        | The height of a price                                      |
 
-## `sconce`: settings and theme
+## `svechka`: settings and theme
 
 ### `Fields`
 
@@ -504,7 +504,7 @@ An object of `Field`s by name. A `Field` has a `kind`, a `label`, and a `default
 
 [`ThemeColors`](#themecolors) and `font`.
 
-## `sconce`: layouts
+## `svechka`: layouts
 
 ### `ChartLayout`
 
@@ -560,7 +560,7 @@ An object of `Field`s by name. A `Field` has a `kind`, a `label`, and a `default
 
 `LAYOUTS` has the rows of each grid, with one letter per chart. `LAYOUT_IDS` lists the ids.
 
-## `sconce`: state
+## `svechka`: state
 
 ### `persist`
 
@@ -610,7 +610,7 @@ They check a parsed JSON value and return it with its type, or throw [`StateErro
 
 An `Error` whose message says where in the state the problem is.
 
-## `sconce/ui`
+## `svechka/ui`
 
 ### `Workspace`
 
@@ -638,7 +638,7 @@ All [`LayoutOptions`](#layoutoptions), and `topBar`, `drawingBar`, `legend`, `ti
 
 An object from English texts to translations. `ru` is the Russian one.
 
-## `sconce/react`
+## `svechka/react`
 
 ### `Chart`, `Workspace`
 
@@ -661,15 +661,15 @@ Changed props are applied to the chart, and nothing else is touched, so what the
 
 ### `ChartEventHandlers`
 
-Optional handlers by event name, for example `{ crosshair: (at) => {} }`. The names are those of [`ChartEvents`](#chartevents). The type is in `sconce/react` and `sconce/svelte`.
+Optional handlers by event name, for example `{ crosshair: (at) => {} }`. The names are those of [`ChartEvents`](#chartevents). The type is in `svechka/react` and `svechka/svelte`.
 
-## `sconce/vue`
+## `svechka/vue`
 
 `Chart` and `Workspace` take the same options as props. They follow changes as the React components do. `Chart` emits `ready` with the instance and every event of [`ChartEvents`](#chartevents). `Workspace` emits `ready`. A template ref has the instance as `chart` or `workspace`.
 
 Vue compares arrays by identity here, so pass a new array for new bars.
 
-## `sconce/svelte`
+## `svechka/svelte`
 
 `Chart` and `Workspace` take the same options as props. They follow changes as the React components do. Bind the instance with `bind:chart` or `bind:workspace`. For bars and markers use `$state.raw` and assign a new array.
 
@@ -681,11 +681,11 @@ Vue compares arrays by identity here, so pass a new array for new bars.
 
 `class`, `style`, `onready(workspace)`, and the bindable `workspace`.
 
-## `sconce/element`
+## `svechka/element`
 
-### `SconceChartElement`
+### `SvechkaChartElement`
 
-Importing the module defines `<sconce-chart>`, a `Workspace` in a shadow root. It is 400 pixels high unless your CSS says otherwise.
+Importing the module defines `<svechka-chart>`, a `Workspace` in a shadow root. It is 400 pixels high unless your CSS says otherwise.
 
 | Attribute                                                                        | Value                                |
 | -------------------------------------------------------------------------------- | ------------------------------------ |
@@ -701,6 +701,6 @@ Importing the module defines `<sconce-chart>`, a `Workspace` in a shadow root. I
 | `state`                               | The current [`LayoutState`](#layoutstate). Set it to restore one                                   |
 | `workspace`                           | The [`Workspace`](#workspace), or `null` while the element is not in a page. Read-only             |
 
-The element sends `ready` when its workspace exists and `statechange` when `state` would return something new. `SconceChartElement.observedAttributes` lists the attributes.
+The element sends `ready` when its workspace exists and `statechange` when `state` would return something new. `SvechkaChartElement.observedAttributes` lists the attributes.
 
 You can set attributes and properties in any order. The element applies them together, right after the current script has run.

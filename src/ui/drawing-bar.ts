@@ -35,7 +35,7 @@ export const createDrawingBar = (layout: ChartLayout, t: Translate) => {
       icon,
       click: () => pickTool(layout.active.drawings.tool === type ? null : type),
     });
-  const toolbox = el("div", { class: "sconce-tools" });
+  const toolbox = el("div", { class: "svechka-tools" });
   let tools = new Map<DrawingDefinition, HTMLElement>();
 
   const magnetNames = (): Record<MagnetMode, string> => ({
@@ -92,10 +92,10 @@ export const createDrawingBar = (layout: ChartLayout, t: Translate) => {
     click: () => layout.active.drawings.removeAll(),
   });
 
-  const separator = () => el("span", { class: "sconce-separator" });
+  const separator = () => el("span", { class: "svechka-separator" });
   const element = el(
     "div",
-    { class: "sconce-drawing-bar", role: "group", "aria-label": t("Drawing tools") },
+    { class: "svechka-drawing-bar", role: "group", "aria-label": t("Drawing tools") },
     pointer,
     toolbox,
     separator(),

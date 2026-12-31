@@ -1,5 +1,5 @@
-import type { Chart as ChartInstance, Marker } from "sconce";
-import { Chart } from "sconce/react";
+import type { Chart as ChartInstance, Marker } from "svechka";
+import { Chart } from "svechka/react";
 import { StrictMode, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { demoBars, demoFeed } from "../shared/demo-feed";

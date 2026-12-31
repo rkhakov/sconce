@@ -36,11 +36,11 @@ export const openDialog = ({ host, title, t, content, closed }: DialogOptions) =
   const close = () => dialog.close();
   const header = el(
     "div",
-    { class: "sconce-dialog-header" },
-    el("h2", { class: "sconce-dialog-title" }, title),
+    { class: "svechka-dialog-header" },
+    el("h2", { class: "svechka-dialog-title" }, title),
     button({ label: t("Close dialog"), icon: ICONS.close, click: close }),
   );
-  const dialog = el("dialog", { class: "sconce-dialog", "aria-label": title }, header, ...content);
+  const dialog = el("dialog", { class: "svechka-dialog", "aria-label": title }, header, ...content);
   dialog.addEventListener("close", () => {
     dialog.remove();
     closed?.();
@@ -72,13 +72,18 @@ export const openMessage = (
     title,
     t,
     content: [
-      el("p", { class: "sconce-message" }, detail),
+      el("p", { class: "svechka-message" }, detail),
       el(
         "div",
-        { class: "sconce-dialog-footer" },
+        { class: "svechka-dialog-footer" },
         el(
           "button",
-          { type: "button", class: "sconce-primary", autofocus: true, click: () => dialog.close() },
+          {
+            type: "button",
+            class: "svechka-primary",
+            autofocus: true,
+            click: () => dialog.close(),
+          },
           t("OK"),
         ),
       ),

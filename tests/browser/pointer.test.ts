@@ -200,7 +200,7 @@ describe("placing drawings", () => {
   it("covers every built-in tool in these tests", async () => {
     const page = await open();
     const types = await page.evaluate(() =>
-      window.sconce.drawingRegistry.list().map(({ type }) => type),
+      window.svechka.drawingRegistry.list().map(({ type }) => type),
     );
     expect(types.toSorted()).toEqual(TOOLS.toSorted());
   });
@@ -211,7 +211,7 @@ describe("placing drawings", () => {
       const page = await mount({ crosshair: "hidden" });
       await setTool(page, tool);
       const count = await page.evaluate(
-        (type) => window.sconce.drawingRegistry.get(type)!.points,
+        (type) => window.svechka.drawingRegistry.get(type)!.points,
         tool,
       );
       for (const at of CORNERS.slice(0, count)) await click(page, at);

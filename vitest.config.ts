@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 const source = (path: string) => fileURLToPath(new URL(`./src/${path}`, import.meta.url));
 
 export default defineConfig({
-  resolve: { alias: [{ find: /^sconce$/, replacement: source("index.ts") }] },
+  resolve: { alias: [{ find: /^svechka$/, replacement: source("index.ts") }] },
   test: {
     projects: [
       {

@@ -16,7 +16,7 @@ vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 let container: HTMLElement;
 let root: Root;
 const render = (node: ReactNode) => act(async () => root.render(node));
-const chartsOnPage = () => container.querySelectorAll(".sconce").length;
+const chartsOnPage = () => container.querySelectorAll(".svechka").length;
 
 beforeEach(() => {
   container = document.createElement("div");
@@ -58,7 +58,7 @@ describe("React chart", () => {
     expect(ref.current!.symbol).toBe("ETH");
     expect(ref.current!.timeframe).toBe("4h");
     expect(ref.current!.settings.colors.up).toBe("red");
-    expect(container.querySelector(".wide .sconce")).not.toBeNull();
+    expect(container.querySelector(".wide .svechka")).not.toBeNull();
   });
 
   it("calls the event handlers of the latest render", async () => {

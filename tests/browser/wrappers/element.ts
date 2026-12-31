@@ -1,7 +1,7 @@
-import "sconce/element";
+import "svechka/element";
 import { start } from "./page";
 
-const element = document.querySelector("sconce-chart")!;
+const element = document.querySelector("svechka-chart")!;
 element.feed = start.feed;
 element.options = { chart: { indicators: start.indicators! } };
 element.addEventListener("ready", () => {

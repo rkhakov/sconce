@@ -9,7 +9,7 @@ Bars, markers, overlays, and settings such as `timezone`, `locale`, and `theme` 
 `persist` loads the saved state into the chart and then saves after each change. It works with a `Chart`, and with a `ChartLayout`, which is also what `workspace.layout` is.
 
 ```ts
-import { localStorageStore, persist } from "sconce";
+import { localStorageStore, persist } from "svechka";
 
 const stop = await persist(layout, localStorageStore("my-charts"), {
   delay: 1000,
@@ -24,7 +24,7 @@ It waits until nothing has changed for `delay` milliseconds, 500 by default. It 
 A store is an object with `load` and `save`. Both may be asynchronous. `load` returns `null` when there is nothing yet.
 
 ```ts
-import type { StateStore } from "sconce";
+import type { StateStore } from "svechka";
 
 export const serverStore = (url: string): StateStore<unknown> => ({
   async load() {
@@ -59,7 +59,7 @@ A stored state that loads but is not valid is reported and then replaced by the 
 `getState` returns the state and `setState` restores one. `setState` checks its input, so you can pass it a parsed file from a user.
 
 ```ts
-import { StateError } from "sconce";
+import { StateError } from "svechka";
 
 const json = JSON.stringify(layout.getState());
 
@@ -88,7 +88,7 @@ By default, drawings are kept per symbol. The user draws on BTCUSDT, moves to ET
 | `"symbol+timeframe"` | Each symbol in each timeframe |
 
 ```ts
-import { Chart } from "sconce";
+import { Chart } from "svechka";
 
 new Chart(container, {
   feed,

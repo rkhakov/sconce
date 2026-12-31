@@ -31,7 +31,7 @@ export const attachPanel = (
     // It is open, and the browser is about to close it.
     if (trigger.popoverTargetElement) return;
     event.preventDefault();
-    const panel = el("div", { class: "sconce-panel", popover: "auto" });
+    const panel = el("div", { class: "svechka-panel", popover: "auto" });
     const { focus, closed } = build(panel, () => panel.hidePopover());
     trigger.after(panel);
     panel.showPopover();
@@ -97,24 +97,24 @@ export const attachMenu = (
     panel.setAttribute("aria-label", trigger.getAttribute("aria-label")!);
     for (const section of sections()) {
       const { kind, heading, items } = section;
-      const group = el("div", { class: `sconce-menu-${kind}`, role: "group" });
+      const group = el("div", { class: `svechka-menu-${kind}`, role: "group" });
       if (heading) {
         group.setAttribute("aria-label", heading);
-        group.append(el("div", { class: "sconce-menu-heading", "aria-hidden": true }, heading));
+        group.append(el("div", { class: "svechka-menu-heading", "aria-hidden": true }, heading));
       }
       for (const item of items) {
         const checked = "checked" in item ? (item.checked as boolean) : undefined;
-        const row = button({ label: item.label, class: "sconce-menu-item" });
+        const row = button({ label: item.label, class: "svechka-menu-item" });
         row.setAttribute("role", ROLES[kind]);
         if (checked !== undefined) row.setAttribute("aria-checked", String(checked));
         if (item.icon) row.append(icon(item.icon));
         if (kind !== "tiles") {
           row.removeAttribute("title");
-          row.append(el("span", { class: "sconce-menu-label" }, item.label));
+          row.append(el("span", { class: "svechka-menu-label" }, item.label));
         }
         if (kind === "choices" || kind === "switches") {
           const mark = icon(ICONS.check);
-          mark.classList.add("sconce-check");
+          mark.classList.add("svechka-check");
           row.append(mark);
         }
         row.addEventListener("click", () => {
@@ -126,11 +126,11 @@ export const attachMenu = (
       }
       panel.append(group);
     }
-    moveFocusWithArrows(panel, ".sconce-menu-item");
+    moveFocusWithArrows(panel, ".svechka-menu-item");
     const current = '[role="menuitemradio"][aria-checked="true"]';
     return {
       focus: (panel.querySelector(current) ??
-        panel.querySelector(".sconce-menu-item")) as HTMLElement,
+        panel.querySelector(".svechka-menu-item")) as HTMLElement,
     };
   });
 };

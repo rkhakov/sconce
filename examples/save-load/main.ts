@@ -1,5 +1,5 @@
-import { localStorageStore, persist, StateError, type StateStore } from "sconce";
-import { Workspace } from "sconce/ui";
+import { localStorageStore, persist, StateError, type StateStore } from "svechka";
+import { Workspace } from "svechka/ui";
 import { demoFeed } from "../shared/demo-feed";
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -24,7 +24,7 @@ const server: StateStore<unknown> = {
     log(`PUT /charts/42: ${saved.length} bytes saved`);
   },
 };
-const stores = { browser: localStorageStore("sconce-example"), server };
+const stores = { browser: localStorageStore("svechka-example"), server };
 
 let workspace: Workspace;
 const open = (name: keyof typeof stores) => {

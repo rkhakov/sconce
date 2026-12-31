@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Chart as ChartInstance, Timeframe } from "sconce";
-  import { Chart } from "sconce/svelte";
+  import type { Chart as ChartInstance, Timeframe } from "svechka";
+  import { Chart } from "svechka/svelte";
   import { demoFeed } from "../shared/demo-feed";
 
   const TIMEFRAMES: Timeframe[] = ["15m", "1h", "4h", "1d"];

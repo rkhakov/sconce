@@ -109,7 +109,7 @@ describe("drawing tools", () => {
   it("appear when a plugin registers them after the workspace was made", async () => {
     const page = await mount();
     await page.evaluate(() => {
-      const { drawingRegistry, registerDrawing } = window.sconce;
+      const { drawingRegistry, registerDrawing } = window.svechka;
       registerDrawing({ ...drawingRegistry.get("trendLine")!, type: "late", name: "Late tool" });
     });
     await page.getByRole("button", { name: "Pointer" }).hover();
@@ -212,9 +212,9 @@ describe("the legend", () => {
     for (const layout of ["2h", "3h", "8"] as const) {
       const page = await mount({ layout, indicators: ["bollinger", "ichimoku", "macd"] });
       const cut = await page.evaluate(() =>
-        [...document.querySelectorAll(".sconce-legend-values")].flatMap((values) => {
+        [...document.querySelectorAll(".svechka-legend-values")].flatMap((values) => {
           const box = values.getBoundingClientRect();
-          return [...values.querySelectorAll(".sconce-value")].flatMap((value) => {
+          return [...values.querySelectorAll(".svechka-value")].flatMap((value) => {
             const { left, right, top, width } = value.getBoundingClientRect();
             if (!width || top >= box.bottom) return [];
             return left < box.left || right > box.right ? [value.textContent] : [];
@@ -228,7 +228,7 @@ describe("the legend", () => {
       { viewport: { width: 1000, height: 270 } },
     );
     const halfRows = await short.evaluate(() =>
-      [...document.querySelectorAll(".sconce-legend-row")]
+      [...document.querySelectorAll(".svechka-legend-row")]
         .filter((row) => {
           const pane = row.parentElement!.getBoundingClientRect();
           const { left, top, bottom } = row.getBoundingClientRect();
@@ -239,13 +239,13 @@ describe("the legend", () => {
     expect(halfRows).toEqual([]);
     const phone = await mount({ indicators: ["bollinger"] }, PHONE);
     const offsets = await phone.evaluate(() =>
-      [...document.querySelectorAll(".sconce-legend-row")].map((row) => {
+      [...document.querySelectorAll(".svechka-legend-row")].map((row) => {
         const middle = (selector: string) => {
           const { top, bottom } = row.querySelector(selector)!.getBoundingClientRect();
           return (top + bottom) / 2;
         };
-        const name = middle(".sconce-legend-name, .sconce-legend-symbol");
-        return Math.abs(name - middle(".sconce-value:not(.sconce-price-open *)")) <= 1;
+        const name = middle(".svechka-legend-name, .svechka-legend-symbol");
+        return Math.abs(name - middle(".svechka-value:not(.svechka-price-open *)")) <= 1;
       }),
     );
     expect(offsets.at(-1)).toBe(true);
@@ -263,8 +263,8 @@ describe("the legend", () => {
       await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
       const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
       return {
-        status: box(".sconce-status > strong").top,
-        symbol: box(".sconce-legend-symbol").bottom,
+        status: box(".svechka-status > strong").top,
+        symbol: box(".svechka-legend-symbol").bottom,
       };
     });
     expect(status).toBeGreaterThanOrEqual(symbol);
@@ -277,9 +277,9 @@ describe("the legend", () => {
     );
     await page.getByText("Ichimoku").first().hover();
     const remove = await page.evaluate(() => {
-      const pane = document.querySelector(".sconce-legend-pane")!.getBoundingClientRect();
+      const pane = document.querySelector(".svechka-legend-pane")!.getBoundingClientRect();
       const { x, y, width, height, right } = document
-        .querySelector('.sconce-legend-actions [aria-label="Remove"]')!
+        .querySelector('.svechka-legend-actions [aria-label="Remove"]')!
         .getBoundingClientRect();
       return { inside: right <= pane.right, at: [x + width / 2, y + height / 2] };
     });
@@ -291,7 +291,7 @@ describe("the legend", () => {
   it("shortens a long symbol instead of hiding the price", async () => {
     const symbol = "BINANCE:1000000MOGUSDT.P-PERPETUAL-2026Q4";
     const page = await mount({ symbol }, PHONE);
-    const close = await page.locator(".sconce-price-close").boundingBox();
+    const close = await page.locator(".svechka-price-close").boundingBox();
     expect(close!.x + close!.width).toBeLessThan(300);
     const chartType = await page.getByRole("button", { name: /^Chart type/ }).boundingBox();
     expect(chartType!.x + chartType!.width).toBeLessThan(360);
@@ -320,7 +320,7 @@ describe("the legend", () => {
           window.subject.setOptions({ theme });
           indicators.update(id, { styles: { [plot!.id]: { color } } });
           await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-          const value = [...document.querySelectorAll(".sconce-value")].at(-1)!;
+          const value = [...document.querySelectorAll(".svechka-value")].at(-1)!;
           const pair = [getComputedStyle(value).color, window.subject.theme.background];
           const [low, high] = pair.map(luminance).sort((a, b) => a - b);
           if ((high! + 0.05) / (low! + 0.05) < 4.5) found.push(`${theme} ${color}`);

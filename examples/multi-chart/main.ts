@@ -1,5 +1,5 @@
-import type { SyncOptions } from "sconce";
-import { Workspace } from "sconce/ui";
+import type { SyncOptions } from "svechka";
+import { Workspace } from "svechka/ui";
 import { demoFeed } from "../shared/demo-feed";
 
 const { layout } = new Workspace(document.getElementById("chart")!, {

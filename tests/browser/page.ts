@@ -1,4 +1,4 @@
-import * as sconce from "../../src/index";
+import * as svechka from "../../src/index";
 import * as ui from "../../src/ui/index";
 import { drawingHandles } from "../../src/drawings/geometry";
 import type { PaneView } from "../../src/drawings/types";
@@ -7,15 +7,15 @@ import { makeBars, START } from "../helpers";
 
 /** What the tests find on `window` inside the page. */
 const tools = {
-  sconce,
+  svechka,
   ui,
   demoBars,
   demoFeed,
   makeBars,
   START,
   /** Fills the container with a chart of 300 hourly bars unless told otherwise. */
-  mount(options: sconce.ChartOptions = {}): sconce.Chart {
-    const chart = new sconce.Chart(document.getElementById("c")!, {
+  mount(options: svechka.ChartOptions = {}): svechka.Chart {
+    const chart = new svechka.Chart(document.getElementById("c")!, {
       symbol: "BTC",
       timeframe: "1h",
       timezone: "UTC",
@@ -64,8 +64,8 @@ const tools = {
 type Tools = typeof tools;
 declare global {
   interface Window extends Tools {
-    subject: sconce.Chart;
-    layout: sconce.ChartLayout;
+    subject: svechka.Chart;
+    layout: svechka.ChartLayout;
     view: PaneView;
     /** Messages of `error` events. */
     failures: string[];

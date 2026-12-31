@@ -16,12 +16,12 @@
     "stripInternal": true,
     "types": ["node"],
     "paths": {
-      "sconce": ["./src/index.ts"],
-      "sconce/ui": ["./src/ui/index.ts"],
-      "sconce/react": ["./src/react.tsx"],
-      "sconce/vue": ["./src/vue.ts"],
-      "sconce/svelte": ["./src/svelte/index.ts"],
-      "sconce/element": ["./src/element.ts"]
+      "svechka": ["./src/index.ts"],
+      "svechka/ui": ["./src/ui/index.ts"],
+      "svechka/react": ["./src/react.tsx"],
+      "svechka/vue": ["./src/vue.ts"],
+      "svechka/svelte": ["./src/svelte/index.ts"],
+      "svechka/element": ["./src/element.ts"]
     }
   },
   "include": ["src", "tests", "examples", "*.ts"]

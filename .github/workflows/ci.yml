@@ -26,9 +26,9 @@ jobs:
       # pnpm 11 builds git dependencies in its store, and pnpm/action-setup keeps that in such a path.
       - name: Build in a path with node_modules
         run: |
-          mkdir -p "$RUNNER_TEMP/node_modules/sconce"
-          git archive HEAD | tar -x -C "$RUNNER_TEMP/node_modules/sconce"
-          cd "$RUNNER_TEMP/node_modules/sconce"
+          mkdir -p "$RUNNER_TEMP/node_modules/svechka"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/node_modules/svechka"
+          cd "$RUNNER_TEMP/node_modules/svechka"
           pnpm install --frozen-lockfile
       # Uses the Chrome that comes with the runner.
       - run: pnpm test:browser

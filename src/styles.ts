@@ -1,7 +1,7 @@
 import { DEFAULT_FONT, themeVariables } from "./view/theme";
 
 const CORE = `
-.sconce {
+.svechka {
   ${themeVariables}
   position: relative;
   width: 100%;
@@ -10,9 +10,9 @@ const CORE = `
   background: var(--_background);
   color: var(--_text);
   letter-spacing: normal;
-  font-family: var(--sconce-font, ${DEFAULT_FONT});
+  font-family: var(--svechka-font, ${DEFAULT_FONT});
 }
-.sconce-surface {
+.svechka-surface {
   position: absolute;
   inset: 0;
   outline: none;
@@ -21,10 +21,10 @@ const CORE = `
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.sconce-surface[data-placing] { touch-action: none; }
-.sconce-surface:focus-visible { box-shadow: inset 0 0 0 2px var(--_accent); }
-.sconce-surface canvas { position: absolute; top: 0; left: 0; }
-.sconce-probe { display: none; }
+.svechka-surface[data-placing] { touch-action: none; }
+.svechka-surface:focus-visible { box-shadow: inset 0 0 0 2px var(--_accent); }
+.svechka-surface canvas { position: absolute; top: 0; left: 0; }
+.svechka-probe { display: none; }
 `;
 
 const sheets = new WeakMap<Document, Map<string, CSSStyleSheet>>();

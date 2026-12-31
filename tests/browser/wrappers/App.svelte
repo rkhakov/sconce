@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Chart, Workspace } from "sconce/svelte";
+  import { Chart, Workspace } from "svechka/svelte";
   import { start } from "./page";
 
   const options = $state({ ...start });

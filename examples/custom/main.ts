@@ -1,5 +1,5 @@
-import { registerChartType, registerDrawing, registerIndicator } from "sconce";
-import { Workspace } from "sconce/ui";
+import { registerChartType, registerDrawing, registerIndicator } from "svechka";
+import { Workspace } from "svechka/ui";
 import { demoBars, demoFeed } from "../shared/demo-feed";
 import { donchian } from "./donchian";
 import { hlcArea } from "./hlc-area";

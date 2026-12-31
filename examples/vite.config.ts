@@ -6,17 +6,17 @@ import { build, defineConfig, type Plugin, type Rolldown } from "vite";
 
 const source = (path: string) => fileURLToPath(new URL(`../src/${path}`, import.meta.url));
 
-/** Serves what `pnpm build` writes to dist/sconce.global.js, built from the current source. */
+/** Serves what `pnpm build` writes to dist/svechka.global.js, built from the current source. */
 const globalScript: Plugin = {
-  name: "sconce-global",
+  name: "svechka-global",
   configureServer({ middlewares }) {
-    middlewares.use("/dist/sconce.global.js", async (_request, response) => {
+    middlewares.use("/dist/svechka.global.js", async (_request, response) => {
       const [bundle] = (await build({
         configFile: false,
         logLevel: "warn",
         build: {
           write: false,
-          lib: { entry: source("global.ts"), formats: ["iife"], name: "Sconce" },
+          lib: { entry: source("global.ts"), formats: ["iife"], name: "Svechka" },
         },
       })) as Rolldown.RolldownOutput[];
       response.setHeader("content-type", "text/javascript");
@@ -29,12 +29,12 @@ export default defineConfig({
   plugins: [react(), vue(), svelte(), globalScript],
   resolve: {
     alias: [
-      { find: /^sconce$/, replacement: source("index.ts") },
-      { find: "sconce/ui", replacement: source("ui/index.ts") },
-      { find: "sconce/react", replacement: source("react.tsx") },
-      { find: "sconce/vue", replacement: source("vue.ts") },
-      { find: "sconce/svelte", replacement: source("svelte/index.ts") },
-      { find: "sconce/element", replacement: source("element.ts") },
+      { find: /^svechka$/, replacement: source("index.ts") },
+      { find: "svechka/ui", replacement: source("ui/index.ts") },
+      { find: "svechka/react", replacement: source("react.tsx") },
+      { find: "svechka/vue", replacement: source("vue.ts") },
+      { find: "svechka/svelte", replacement: source("svelte/index.ts") },
+      { find: "svechka/element", replacement: source("element.ts") },
     ],
   },
   server: { port: 5199 },

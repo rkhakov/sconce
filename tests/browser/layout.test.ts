@@ -9,7 +9,7 @@ const open = useBrowser();
 const mount = async (sync: Partial<SyncOptions> = {}): Promise<Page> => {
   const page = await open();
   await page.evaluate((given) => {
-    window.layout = new window.sconce.ChartLayout(document.getElementById("c")!, {
+    window.layout = new window.svechka.ChartLayout(document.getElementById("c")!, {
       layout: "4",
       sync: given,
       chart: { data: window.makeBars(2000), symbol: "A", timeframe: "1h", theme: "light" },

@@ -184,13 +184,13 @@ export class Chart {
       element.className = className;
       return parent.appendChild(element);
     };
-    this.element = make("div", "sconce", container);
-    this.#surface = make("div", "sconce-surface", this.element);
+    this.element = make("div", "svechka", container);
+    this.#surface = make("div", "svechka-surface", this.element);
     this.#surface.tabIndex = 0;
     this.#surface.setAttribute("role", "application");
     this.#base = make("canvas", "", this.#surface) as HTMLCanvasElement;
     this.#top = make("canvas", "", this.#surface) as HTMLCanvasElement;
-    this.#probe = make("span", "sconce-probe", this.element);
+    this.#probe = make("span", "svechka-probe", this.element);
     adoptCoreStyles(this.element);
 
     this.#applyTheme();

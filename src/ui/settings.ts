@@ -32,11 +32,11 @@ interface SettingsOptions {
 const openSettings = (options: SettingsOptions) => {
   const { chart, t, title, exists, render, reset, accept, cancel } = options;
   let accepted = false;
-  const body = el("div", { class: "sconce-dialog-body" }, ...render());
+  const body = el("div", { class: "svechka-dialog-body" }, ...render());
   const form = el(
     "form",
     {
-      class: "sconce-settings",
+      class: "svechka-settings",
       novalidate: true,
       submit: (event: SubmitEvent) => {
         event.preventDefault();
@@ -47,12 +47,12 @@ const openSettings = (options: SettingsOptions) => {
     body,
     el(
       "div",
-      { class: "sconce-dialog-footer" },
+      { class: "svechka-dialog-footer" },
       el(
         "button",
         {
           type: "button",
-          class: "sconce-secondary sconce-reset",
+          class: "svechka-secondary svechka-reset",
           click: () => {
             reset();
             body.replaceChildren(...render());
@@ -62,10 +62,10 @@ const openSettings = (options: SettingsOptions) => {
       ),
       el(
         "button",
-        { type: "button", class: "sconce-secondary", click: () => dialog.close() },
+        { type: "button", class: "svechka-secondary", click: () => dialog.close() },
         t("Cancel"),
       ),
-      el("button", { type: "submit", class: "sconce-primary" }, t("OK")),
+      el("button", { type: "submit", class: "svechka-primary" }, t("OK")),
     ),
   );
   const dialog = openDialog({
@@ -82,14 +82,14 @@ const openSettings = (options: SettingsOptions) => {
   const stop = chart.on("stateChange", () => {
     if (!exists()) dialog.close();
   });
-  dialog.classList.add("sconce-live");
+  dialog.classList.add("svechka-live");
   // On a phone that would open the keyboard over the settings.
   if (!matchMedia("(pointer: coarse)").matches)
     body.querySelector<HTMLElement>("input, select, textarea, button")?.focus();
 };
 
 const section = (title: string, rows: readonly HTMLElement[]): HTMLElement[] =>
-  rows.length ? [el("h3", { class: "sconce-section" }, title), ...rows] : [];
+  rows.length ? [el("h3", { class: "svechka-section" }, title), ...rows] : [];
 
 const plotColors = (plot: Plot, style: PlotStyle): readonly string[] => {
   switch (plot.kind) {
@@ -145,10 +145,10 @@ const plotRow = (
   }
   return el(
     "div",
-    { class: "sconce-row sconce-plot-row" },
+    { class: "svechka-row svechka-plot-row" },
     el(
       "label",
-      { class: "sconce-row-label" },
+      { class: "svechka-row-label" },
       checkbox(!style.hidden, (shown) => set({ hidden: !shown })),
       name,
     ),
@@ -207,8 +207,8 @@ export const openIndicatorSettings = (chart: Chart, id: string, t: Translate): v
     const row = (label: string, control: HTMLElement) =>
       el(
         "label",
-        { class: "sconce-row" },
-        el("span", { class: "sconce-row-label" }, label),
+        { class: "svechka-row" },
+        el("span", { class: "svechka-row-label" }, label),
         control,
       );
     return [

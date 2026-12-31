@@ -29,7 +29,7 @@ interface SearchOptions {
  */
 export const openSearch = ({ host, t, title, placeholder, delay, find }: SearchOptions): void => {
   const input = el("input", {
-    class: "sconce-search-input",
+    class: "svechka-search-input",
     type: "text",
     autocomplete: "off",
     autocapitalize: "off",
@@ -43,8 +43,8 @@ export const openSearch = ({ host, t, title, placeholder, delay, find }: SearchO
       timer = window.setTimeout(search, delay);
     },
   });
-  const list = el("div", { class: "sconce-results" });
-  const note = el("p", { class: "sconce-search-note", role: "status" });
+  const list = el("div", { class: "svechka-results" });
+  const note = el("p", { class: "svechka-search-note", role: "status" });
   let timer = 0;
   /** What the list shows, or will once the latest search has answered. */
   let shown: { query: string; done: Promise<void> } | null = null;
@@ -60,13 +60,13 @@ export const openSearch = ({ host, t, title, placeholder, delay, find }: SearchO
     note.textContent = results.length ? "" : t("Nothing found");
     list.replaceChildren(
       ...results.map((result) => {
-        const badge = el("span", { class: "sconce-result-badge" }, result.badge?.() ?? "");
+        const badge = el("span", { class: "svechka-result-badge" }, result.badge?.() ?? "");
         return el(
           "button",
-          { type: "button", class: "sconce-result", click: () => pick(result, badge) },
-          el("span", { class: "sconce-result-title" }, result.title),
-          result.detail ? el("span", { class: "sconce-result-detail" }, result.detail) : null,
-          result.hint ? el("span", { class: "sconce-result-hint" }, result.hint) : null,
+          { type: "button", class: "svechka-result", click: () => pick(result, badge) },
+          el("span", { class: "svechka-result-title" }, result.title),
+          result.detail ? el("span", { class: "svechka-result-detail" }, result.detail) : null,
+          result.hint ? el("span", { class: "svechka-result-hint" }, result.hint) : null,
           badge,
         );
       }),
@@ -121,16 +121,16 @@ export const openSearch = ({ host, t, title, placeholder, delay, find }: SearchO
     // The browser puts the typed character into the box, which now has the focus.
     input.focus();
   });
-  moveFocusWithArrows(list, ".sconce-result");
+  moveFocusWithArrows(list, ".svechka-result");
 
   const dialog = openDialog({
     host,
     title,
     t,
-    content: [el("div", { class: "sconce-search-box" }, icon(ICONS.search), input), list, note],
+    content: [el("div", { class: "svechka-search-box" }, icon(ICONS.search), input), list, note],
     closed: () => clearTimeout(timer),
   });
-  dialog.classList.add("sconce-search");
+  dialog.classList.add("svechka-search");
   closeOnBackdrop(dialog);
   void search();
 };

@@ -1,27 +1,27 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SconceChartElement } from "../src/element";
+import { SvechkaChartElement } from "../src/element";
 import { useDom } from "./dom";
 import { makeBars, ManualFeed, settled } from "./helpers";
 
 useDom();
 
-const add = (html: string): SconceChartElement => {
+const add = (html: string): SvechkaChartElement => {
   document.body.insertAdjacentHTML("beforeend", html);
-  return document.body.lastElementChild as SconceChartElement;
+  return document.body.lastElementChild as SvechkaChartElement;
 };
 afterEach(async () => {
   document.body.replaceChildren();
   await settled();
 });
 
-const activeChart = (element: SconceChartElement) => element.workspace!.layout.active;
+const activeChart = (element: SvechkaChartElement) => element.workspace!.layout.active;
 
-describe("<sconce-chart>", () => {
+describe("<svechka-chart>", () => {
   it("reads its attributes", () => {
     const element = add(
-      `<sconce-chart symbol="BTC" timeframe="4h" chart-type="line" scale-mode="log" theme="dark"
-        timezone="Asia/Tokyo" locale="de" layout="2h"></sconce-chart>`,
+      `<svechka-chart symbol="BTC" timeframe="4h" chart-type="line" scale-mode="log" theme="dark"
+        timezone="Asia/Tokyo" locale="de" layout="2h"></svechka-chart>`,
     );
     const { charts } = element.workspace!.layout;
     expect(charts).toHaveLength(2);
@@ -37,7 +37,7 @@ describe("<sconce-chart>", () => {
   });
 
   it("applies changed attributes and properties together, in any order", async () => {
-    const element = add(`<sconce-chart symbol="BTC"></sconce-chart>`);
+    const element = add(`<svechka-chart symbol="BTC"></svechka-chart>`);
     element.data = makeBars(300);
     const { workspace } = element;
     element.data = makeBars(200);
@@ -51,7 +51,7 @@ describe("<sconce-chart>", () => {
   });
 
   it("loads from a feed that is set right after the element is found", async () => {
-    const element = add(`<sconce-chart symbol="BTC" timeframe="1h"></sconce-chart>`);
+    const element = add(`<svechka-chart symbol="BTC" timeframe="1h"></svechka-chart>`);
     const feed = new ManualFeed();
     element.feed = feed;
     element.options = { chart: { indicators: ["rsi"], symbol: "ignored" } };
@@ -64,7 +64,7 @@ describe("<sconce-chart>", () => {
   });
 
   it("announces that it is ready and that its state changed", async () => {
-    const element = document.createElement("sconce-chart");
+    const element = document.createElement("svechka-chart");
     const [ready, changed] = [vi.fn(), vi.fn()];
     document.body.append(element);
     element.addEventListener("ready", ready);
@@ -78,7 +78,7 @@ describe("<sconce-chart>", () => {
   });
 
   it("goes on undisturbed when it is moved in the document", async () => {
-    const element = add(`<sconce-chart symbol="BTC"></sconce-chart>`);
+    const element = add(`<svechka-chart symbol="BTC"></svechka-chart>`);
     const { workspace } = element;
     const parent = document.createElement("section");
     document.body.append(parent);
@@ -88,7 +88,7 @@ describe("<sconce-chart>", () => {
   });
 
   it("stops when it is removed and comes back as it was", async () => {
-    const element = add(`<sconce-chart symbol="BTC"></sconce-chart>`);
+    const element = add(`<svechka-chart symbol="BTC"></svechka-chart>`);
     const destroyed = vi.fn();
     activeChart(element).on("destroy", destroyed);
     activeChart(element).setMarket({ symbol: "ETH" });
@@ -102,14 +102,14 @@ describe("<sconce-chart>", () => {
   });
 
   it("restores a saved state, before or after it is on the page", async () => {
-    const source = add(`<sconce-chart symbol="ETH" layout="2h"></sconce-chart>`);
+    const source = add(`<svechka-chart symbol="ETH" layout="2h"></svechka-chart>`);
     const saved = JSON.parse(JSON.stringify(source.state));
-    const early = document.createElement("sconce-chart");
+    const early = document.createElement("svechka-chart");
     early.setAttribute("symbol", "BTC");
     early.state = saved;
     document.body.append(early);
     expect(early.workspace!.layout.charts.map((chart) => chart.symbol)).toEqual(["ETH", "ETH"]);
-    const late = add(`<sconce-chart symbol="BTC"></sconce-chart>`);
+    const late = add(`<svechka-chart symbol="BTC"></svechka-chart>`);
     await settled();
     late.state = saved;
     expect(late.workspace!.layout.charts.map((chart) => chart.symbol)).toEqual(["ETH", "ETH"]);
@@ -118,18 +118,18 @@ describe("<sconce-chart>", () => {
   it("shows only the listed buttons", () => {
     const count = (html: string) => add(html).workspace!.element.querySelectorAll("button").length;
     const none = count(
-      `<sconce-chart top-bar="none" drawing-bar="none" legend="none"></sconce-chart>`,
+      `<svechka-chart top-bar="none" drawing-bar="none" legend="none"></svechka-chart>`,
     );
     const two = count(
-      `<sconce-chart top-bar="chartType  indicators" drawing-bar="none" legend="none"></sconce-chart>`,
+      `<svechka-chart top-bar="chartType  indicators" drawing-bar="none" legend="none"></svechka-chart>`,
     );
-    const all = count(`<sconce-chart></sconce-chart>`);
+    const all = count(`<svechka-chart></svechka-chart>`);
     expect(two).toBeGreaterThan(none);
     expect(all).toBeGreaterThan(two);
   });
 
   it("follows what was changed while it was away from the page", async () => {
-    const element = add(`<sconce-chart symbol="BTC" timeframe="1h"></sconce-chart>`);
+    const element = add(`<svechka-chart symbol="BTC" timeframe="1h"></svechka-chart>`);
     element.data = makeBars(300);
     activeChart(element).setMarket({ timeframe: "4h" });
     element.remove();
@@ -143,7 +143,7 @@ describe("<sconce-chart>", () => {
   });
 
   it("keeps what it shows when its state is set to null", () => {
-    const element = add(`<sconce-chart symbol="BTC"></sconce-chart>`);
+    const element = add(`<svechka-chart symbol="BTC"></svechka-chart>`);
     activeChart(element).setMarket({ symbol: "ETH" });
     element.state = null;
     expect(activeChart(element).symbol).toBe("ETH");
@@ -155,14 +155,14 @@ describe("<sconce-chart>", () => {
     ["timezone", "Mars/Base", "Asia/Tokyo"],
     ["locale", "de_DE", "de-DE"],
   ])("recovers when a wrong %s is corrected", (name, wrong, right) => {
-    const element = document.createElement("sconce-chart");
+    const element = document.createElement("svechka-chart");
     element.setAttribute(name, wrong);
     document.body.append(element);
-    expect(() => element.workspace).toThrow(`<sconce-chart ${name}="${wrong}">: use`);
+    expect(() => element.workspace).toThrow(`<svechka-chart ${name}="${wrong}">: use`);
     element.setAttribute(name, right);
     const { workspace } = element;
     expect(workspace).not.toBeNull();
-    expect(element.shadowRoot!.querySelectorAll(".sconce")).toHaveLength(1);
+    expect(element.shadowRoot!.querySelectorAll(".svechka")).toHaveLength(1);
 
     // Together with other changes, which must not get lost.
     element.setAttribute(name, wrong);
@@ -174,7 +174,7 @@ describe("<sconce-chart>", () => {
   });
 
   it("names the valid values when an attribute has a wrong one", () => {
-    const element = document.createElement("sconce-chart");
+    const element = document.createElement("svechka-chart");
     element.setAttribute("scale-mode", "logarithmic");
     document.body.append(element);
     expect(() => element.workspace).toThrow(/scale-mode="logarithmic".*linear, log/);

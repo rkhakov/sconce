@@ -91,23 +91,23 @@ interface Cell {
 }
 
 const STYLES = `
-.sconce-layout {
+.svechka-layout {
   display: grid;
   gap: 1px;
   width: 100%;
   height: 100%;
   background: ${tokenValue("border")};
 }
-.sconce-cell { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
-.sconce-layout[data-many] > .sconce-cell[data-active]::after {
+.svechka-cell { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.svechka-layout[data-many] > .svechka-cell[data-active]::after {
   content: "";
   position: absolute;
   inset: 0;
   border: 1px solid ${tokenValue("accent")};
   pointer-events: none;
 }
-.sconce-layout[data-maximized] > .sconce-cell:not([data-active]) { display: none; }
-.sconce-layout[data-maximized] > .sconce-cell[data-active] { grid-area: 1 / 1 / -1 / -1 !important; }
+.svechka-layout[data-maximized] > .svechka-cell:not([data-active]) { display: none; }
+.svechka-layout[data-maximized] > .svechka-cell[data-active] { grid-area: 1 / 1 / -1 / -1 !important; }
 `;
 
 /** Checks a saved layout from storage or a file. Throws `StateError` when it is not one. */
@@ -156,7 +156,7 @@ export class ChartLayout {
     this.#options = options;
     const state = options.state && parseLayoutState(options.state);
     this.element = container.ownerDocument.createElement("div");
-    this.element.className = "sconce-layout";
+    this.element.className = "svechka-layout";
     container.append(this.element);
     adoptStyles(this.element, STYLES);
     this.#layout = state?.layout ?? options.layout ?? "1";
@@ -314,7 +314,7 @@ export class ChartLayout {
 
   #create(index: number): Cell {
     const element = this.element.ownerDocument.createElement("div");
-    element.className = "sconce-cell";
+    element.className = "svechka-cell";
     this.element.append(element);
     const { chart: shared, charts = [], onChart } = this.#options;
     const state = this.#parked[index];

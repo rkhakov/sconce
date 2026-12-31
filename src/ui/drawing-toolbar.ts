@@ -99,7 +99,7 @@ const controlsFor = (chart: Chart, id: string, type: string, t: Translate) => {
     elements.push(dash);
     updates.push(({ style }) => setIcon(dash, line(1.5, style.dash as Dash)));
   }
-  if (elements.length) elements.push(el("span", { class: "sconce-separator" }));
+  if (elements.length) elements.push(el("span", { class: "svechka-separator" }));
 
   const lock = button({
     label: t("Lock"),
@@ -161,7 +161,7 @@ const controlsFor = (chart: Chart, id: string, type: string, t: Translate) => {
 /** Quick controls over the chart for the selected drawing. A double click opens all settings. */
 export const attachDrawingToolbar = (chart: Chart, t: Translate): (() => void) => {
   const element = el("div", {
-    class: "sconce-toolbar",
+    class: "svechka-toolbar",
     role: "group",
     "aria-label": t("Selected drawing"),
   });

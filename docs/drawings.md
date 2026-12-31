@@ -43,7 +43,7 @@ A point is a time and a price. The time is always the opening time of a bar, so 
 
 When the user changes the timeframe, an anchor is shown on the bar that holds its time. A daily bar opens at midnight, when a stock has no hourly bars. Its anchor is then shown on the first bar of that day. The stored time stays the same until the user drags the anchor.
 
-Sconce does not know trading hours. An anchor before the first loaded bar is placed by the average distance of the loaded bars, and exactly once its bar is loaded. An anchor in the future counts every hour or day, so on a market that closes at night or on weekends it moves closer when the real bars arrive.
+Svechka does not know trading hours. An anchor before the first loaded bar is placed by the average distance of the loaded bars, and exactly once its bar is loaded. An anchor in the future counts every hour or day, so on a market that closes at night or on weekends it moves closer when the real bars arrive.
 
 A drawing belongs to one pane. If you remove an indicator, the drawings on its pane are no longer visible.
 
@@ -76,7 +76,7 @@ The user selects a drawing by clicking on its shapes. Set `inert: true` on a sha
 By default each anchor has a handle, and dragging it moves that anchor. `handles` and `moveHandle` change this. The following tool marks a period. Its handles sit in the middle of the pane and move only the time:
 
 ```ts
-import { defineDrawing, registerDrawing } from "sconce";
+import { defineDrawing, registerDrawing } from "svechka";
 
 registerDrawing(
   defineDrawing({

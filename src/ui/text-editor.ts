@@ -20,7 +20,7 @@ const editText = (chart: Chart, drawing: Drawing, t: Translate, isNew: boolean):
 
   const size = Number(style.size ?? 14);
   const input = el("textarea", {
-    class: "sconce-editor",
+    class: "svechka-editor",
     rows: 1,
     "aria-label": t("Text"),
     placeholder: t("Text"),
@@ -40,7 +40,7 @@ const editText = (chart: Chart, drawing: Drawing, t: Translate, isNew: boolean):
   });
   input.value = String(style.text);
   Object.assign(input.style, {
-    font: `${style.bold ? 600 : 400} ${size}px / ${Math.round(size * 1.3)}px var(--sconce-font, inherit)`,
+    font: `${style.bold ? 600 : 400} ${size}px / ${Math.round(size * 1.3)}px var(--svechka-font, inherit)`,
     color: cssColor(String(style.color ?? "text")),
   });
   // For browsers without `field-sizing`.
@@ -90,7 +90,7 @@ const editText = (chart: Chart, drawing: Drawing, t: Translate, isNew: boolean):
 
 /** Opens the editor on a double click and right after a text was placed. */
 export const attachTextEditor = (chart: Chart, t: Translate): (() => void) => {
-  const surface = chart.element.querySelector<HTMLElement>(".sconce-surface")!;
+  const surface = chart.element.querySelector<HTMLElement>(".svechka-surface")!;
   /** Drawings there were when a text tool pressed on the chart. */
   let before: readonly Drawing[] | null = null;
   const press = ({ button }: PointerEvent) => {

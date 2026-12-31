@@ -1,4 +1,4 @@
-import { timeframeMs, type Bar, type Datafeed, type SymbolInfo, type Timeframe } from "sconce";
+import { timeframeMs, type Bar, type Datafeed, type SymbolInfo, type Timeframe } from "svechka";
 
 /** Made-up markets. Prices are a function of time, so every timeframe tells the same story. */
 const MARKETS: (SymbolInfo & { base: number; volatility: number })[] = [

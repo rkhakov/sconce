@@ -7,7 +7,7 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm dev` serves the pages in `examples` from the source in `src`, so a change shows at once.
+`pnpm dev` serves the pages in `examples` from the source in `src`, so a change shows at once. `pnpm site` does the same for the website in `site`, which is deployed to GitHub Pages from `main`.
 
 ## Checks
 
@@ -22,7 +22,7 @@ pnpm test:browser
 ```
 
 - `pnpm test` runs the unit tests in `tests`.
-- `pnpm test:browser` opens charts, the built package, and all examples in your installed Chrome.
+- `pnpm test:browser` opens charts, the built package, the website, and all examples in your installed Chrome.
 - `pnpm format` formats everything.
 
 ## Where things are

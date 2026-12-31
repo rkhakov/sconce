@@ -23,6 +23,7 @@ Data:
 - Errors while a chart is created, such as bad bars in `data`, reach a listener that is added right afterwards.
 - An empty `timezone` or an empty `timeframes` list from `resolveSymbol` counts as missing.
 - A feed whose unsubscribe function throws is reported with `error` and no longer leaves old bars under a new symbol.
+- Zooming out stops loading history once 10,000 bars are in view. Before, it went on without end, and the chart froze for seconds.
 - Prices get the decimals of live updates of the last bar.
 
 Drawing:

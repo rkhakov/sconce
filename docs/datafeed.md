@@ -71,7 +71,7 @@ export const feed: Datafeed = {
 
 ### `getBars`
 
-The first request has no `before`. Answer it with the newest bars. Later requests ask for bars with `time < before`. The chart sends one when fewer than 100 loaded bars are left of the view.
+The first request has no `before`. Answer it with the newest bars. Later requests ask for bars with `time < before`. The chart sends one when fewer than 100 loaded bars are left of the view. When the user zooms out, it stops once 10,000 bars are in view.
 
 `limit` is 1000. You may return more or fewer bars. Set `hasMore` to `false` when nothing older exists, or the chart asks again. A page without older bars ends the loading as well.
 

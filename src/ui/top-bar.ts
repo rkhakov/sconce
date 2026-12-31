@@ -159,12 +159,14 @@ const chartTypeItem = ({ layout, t }: BarContext): Item => {
 };
 
 const indicatorsItem = ({ layout, t }: BarContext): Item => {
+  // Few people type the dots of ё.
+  const searchable = (text: string) => text.toLowerCase().replaceAll("ё", "е");
   const text = el("span", { class: "svechka-wide-only" }, t("Indicators"));
   const open = button({ label: t("Indicators"), text, icon: ICONS.indicators });
   open.addEventListener("click", () => {
     const { active: chart } = layout;
     const all = indicatorRegistry.list().map(({ type, name, shortName, placement }) => ({
-      names: [name, shortName, t(name), t(shortName)].map((text) => text.toLowerCase()),
+      names: [name, shortName, t(name), t(shortName)].map(searchable),
       result: {
         title: t(name),
         detail: t(shortName) === t(name) ? "" : t(shortName),
@@ -186,7 +188,7 @@ const indicatorsItem = ({ layout, t }: BarContext): Item => {
       placeholder: t("Search indicators"),
       delay: 0,
       find: (query) => {
-        const typed = query.toLowerCase();
+        const typed = searchable(query);
         const words = typed.split(/\s+/);
         const isExact = ({ names }: { names: string[] }) => Number(names.includes(typed));
         return (
@@ -356,7 +358,9 @@ const stateItem = ({ layout, root, t }: BarContext): Item => {
       const known = error instanceof StateError || error instanceof SyntaxError;
       if (!known) throw error;
       const reason =
-        error instanceof SyntaxError ? t("It is not a JSON file.") : (error as Error).message;
+        error instanceof SyntaxError
+          ? t("It is not a JSON file.")
+          : t("Its charts could not be read: {reason}", { reason: (error as Error).message });
       openMessage(root, t, t("This file could not be opened"), reason);
     }
   };

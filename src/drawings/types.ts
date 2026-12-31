@@ -58,5 +58,10 @@ export interface DrawingDefinition<F extends Fields = Fields> {
   /** Resize handles in pixels. Default: one on each anchor. */
   handles?(context: DrawingContext<F>): readonly Point[];
   /** Anchors after handle `index` moved to `to`. Default: replace that anchor. */
-  moveHandle?(anchors: readonly Anchor[], index: number, to: Anchor): readonly Anchor[];
+  moveHandle?(
+    anchors: readonly Anchor[],
+    index: number,
+    to: Anchor,
+    view: PaneView,
+  ): readonly Anchor[];
 }

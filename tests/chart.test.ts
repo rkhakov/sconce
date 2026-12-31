@@ -20,6 +20,23 @@ const level = (price: number): DrawingInit => ({
 const prices = (chart: Chart) => chart.drawings.list.map(({ points }) => points[0]!.price);
 const types = (chart: Chart) => chart.indicators.list.map(({ type }) => type);
 
+/** Presses a key while the chart has the focus. */
+const press = (chart: Chart, key: string) =>
+  chart.element
+    .querySelector(".svechka-surface")!
+    .dispatchEvent(new KeyboardEvent("keydown", { key }));
+registerIndicator({
+  type: "always-throws",
+  name: "Broken",
+  shortName: "Broken",
+  placement: "pane",
+  params: {},
+  plots: [],
+  compute: () => {
+    throw new Error("bug");
+  },
+});
+
 /** A chart on a feed that has answered the first request with the last `count` of 5000 bars. */
 const history = makeBars(5000);
 const openFeed = async (count = 1000, hasMore = true) => {
@@ -115,6 +132,37 @@ describe("undo on a chart", () => {
   });
 });
 
+describe("events", () => {
+  it("name only what an edit changed", () => {
+    const chart = makeChart({ indicators: ["rsi"], data: history.slice(0, 50) });
+    let heard: string[] = [];
+    for (const event of ["drawingsChange", "indicatorsChange", "panesChange"] as const)
+      chart.on(event, () => heard.push(event));
+    const id = chart.drawings.add(level(1));
+    chart.drawings.update(id, { locked: true });
+    expect(heard).toEqual(["drawingsChange", "drawingsChange"]);
+    heard = [];
+    chart.indicators.add("macd");
+    expect(heard).toEqual(["panesChange", "indicatorsChange"]);
+    heard = [];
+    chart.setMarket({ symbol: "ETH" });
+    expect(heard).toEqual(["drawingsChange"]);
+  });
+
+  it("no longer reach a listener that was removed while they are told", () => {
+    const chart = makeChart();
+    const removed = vi.fn();
+    const last = vi.fn();
+    chart.on("marketChange", () => off());
+    const off = chart.on("marketChange", removed);
+    chart.on("marketChange", () => chart.destroy());
+    chart.on("marketChange", last);
+    chart.setMarket({ symbol: "ETH" });
+    expect(removed).not.toHaveBeenCalled();
+    expect(last).not.toHaveBeenCalled();
+  });
+});
+
 describe("saved state", () => {
   const plugin: ChartState = {
     version: 1,
@@ -193,7 +241,7 @@ describe("saved state", () => {
     ["state.symbol", { ...plugin, symbol: undefined }],
     ["state.scaleMode", { ...plugin, scaleMode: "cubic" }],
     ["state.barSpacing", { ...plugin, barSpacing: 0 }],
-    ["state.paneWeights.main", { ...plugin, paneWeights: { main: -1 } }],
+    ["state.paneWeights.main", { ...plugin, paneWeights: { main: "1" } }],
     [
       "state.indicators.[0].params.a",
       { ...plugin, indicators: { "": [{ ...plugin.indicators[""]![0], params: { a: null } }] } },
@@ -221,6 +269,36 @@ describe("saved state", () => {
     expect(changed).not.toHaveBeenCalled();
   });
 
+  it("may hold a pane weight a little below 0, as version 0.1.0 could save it", () => {
+    const state = { ...plugin, paneWeights: { main: 4.02, x: -0.02 } };
+    expect(makeChart({ state }).getState().paneWeights).toEqual({ main: 4.02, x: 0 });
+  });
+
+  it("can be used as it is when options of the chart were undefined", () => {
+    const options = { colors: { up: undefined }, chartTypeOptions: { line: { width: undefined } } };
+    const state = makeChart(options as unknown as ChartOptions).getState();
+    expect(makeChart({ state }).getState()).toMatchObject({
+      colors: {},
+      chartTypeOptions: { line: {} },
+    });
+  });
+
+  it("changes with the zoom of the user, not with the place in time", () => {
+    const chart = makeChart({ data: history.slice(0, 300) });
+    const changed = vi.fn();
+    chart.on("stateChange", changed);
+    press(chart, "ArrowLeft");
+    chart.fit();
+    expect(changed).not.toHaveBeenCalled();
+    // What code did to the zoom is told together with the user's next step.
+    press(chart, "ArrowLeft");
+    expect(changed).toHaveBeenCalledTimes(1);
+    press(chart, "ArrowLeft");
+    expect(changed).toHaveBeenCalledTimes(1);
+    press(chart, "+");
+    expect(changed).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps bars in view when it is restored at another zoom", () => {
     const chart = makeChart({ data: history.slice(0, 300) });
     chart.setState({ ...chart.getState(), barSpacing: 200 });
@@ -246,6 +324,21 @@ describe("saved state", () => {
     feed.requests.at(-1)!.resolve({ bars: history.slice(-1000), hasMore: true });
     await settled();
     expect(chart.getState().barSpacing).toBeGreaterThan(0.01);
+    // There are no more than these, and they can fill half of the chart.
+    feed.requests.at(-1)!.resolve({ bars: history.slice(-1500, -1000), hasMore: false });
+    await settled();
+    expect(chart.getState().barSpacing).toBeGreaterThan(400 / 1500);
+  });
+
+  it("keeps a strong zoom in a container that is not shown yet, within the usual limits", () => {
+    const state = makeChart().getState();
+    Object.assign(size, { width: 0, height: 0 });
+    const options = { data: history.slice(0, 300) };
+    const chart = makeChart({ ...options, state: { ...state, barSpacing: 150 } });
+    const extreme = makeChart({ ...options, state: { ...state, barSpacing: 5000 } });
+    resized(856, 426);
+    expect(chart.getState().barSpacing).toBe(150);
+    expect(extreme.getState().barSpacing).toBe(200);
   });
 });
 
@@ -333,6 +426,18 @@ describe("the visible range", () => {
     expect(chart.getVisibleRange()!.to).toBeCloseTo(range.to);
   });
 
+  it.each<[string, (chart: Chart) => void]>([
+    ["setVisibleRange", (chart) => chart.setVisibleRange({ from: NaN, to: at(5) })],
+    ["scrollTo", (chart) => chart.scrollTo(NaN)],
+    ["zoom", (chart) => chart.zoom(NaN)],
+  ])("cannot be broken by %s without a number, and the data still arrives", (name, call) => {
+    const chart = makeChart();
+    expect(() => call(chart)).toThrow(RangeError);
+    expect(() => call(chart)).toThrow(name);
+    chart.setData(history.slice(0, 300));
+    expect(chart.status.kind).toBe("ready");
+  });
+
   it("can be set by whoever hears that the market changed", () => {
     const chart = makeChart({ data: history.slice(0, 300) });
     chart.on("marketChange", () => chart.setVisibleRange(range));
@@ -400,6 +505,7 @@ describe("the visible range", () => {
     chart.setCrosshair({ time: START });
     chart.flush();
     expect(chart.getVisibleRange()).toBeNull();
+    expect(chart.paneView()!.timeAt(10)).toBeNaN();
     expect(chart.status.kind).toBe("ready");
   });
 });
@@ -500,6 +606,12 @@ describe("prices", () => {
     expect(chart.formatPrice(100)).toBe("100.0000");
   });
 
+  it("get the decimals of the last bar while it is still changing", () => {
+    const chart = makeChart({ data: history.slice(0, 1) });
+    chart.updateBar({ ...history[0]!, close: 100.0125 });
+    expect(chart.formatPrice(100)).toBe("100.0000");
+  });
+
   it("can be read from a pane that has no room", () => {
     const chart = makeChart({ data: history.slice(0, 50) });
     resized(856, 20);
@@ -547,6 +659,36 @@ describe("dates in the exchange's time zone", () => {
   });
 });
 
+describe("an exchange without a time zone", () => {
+  it("counts days in the zone of the chart", async () => {
+    const midnight = Date.UTC(2026, 9, 31, 4);
+    const chart = makeChart({
+      timeframe: "1d",
+      exchangeTimezone: "America/New_York",
+      feed: {
+        getBars: async () => ({ bars: makeBars(1, midnight), hasMore: false }),
+        resolveSymbol: async (symbol) => ({ symbol, timezone: "" }),
+      },
+    });
+    const errors = vi.fn();
+    chart.on("error", errors);
+    await settled();
+    expect(errors).not.toHaveBeenCalled();
+    expect(chart.paneView()!.indexOf(Date.UTC(2026, 10, 2, 4))).toBe(1);
+  });
+});
+
+describe("the crosshair set by code", () => {
+  it("reports the price it was given, whatever prices the last frame showed", () => {
+    const chart = makeChart({ data: history.slice(0, 50) });
+    const seen = vi.fn();
+    chart.on("crosshair", seen);
+    chart.setCrosshair({ time: at(10), price: 123.4 });
+    expect(seen.mock.lastCall![0]).toMatchObject({ time: at(10), price: 123.4, pane: "main" });
+    expect(() => chart.setCrosshair({ time: NaN })).toThrow("setCrosshair needs");
+  });
+});
+
 describe("the crosshair of a daily chart", () => {
   it("shows on the first bar of that day in a chart of trading hours", () => {
     const opens = START + 9 * HOUR;
@@ -582,17 +724,6 @@ describe("options that make no sense", () => {
 
 describe("plugins that fail", () => {
   it("are reported and leave the chart usable", () => {
-    registerIndicator({
-      type: "always-throws",
-      name: "Broken",
-      shortName: "Broken",
-      placement: "pane",
-      params: {},
-      plots: [],
-      compute: () => {
-        throw new Error("bug");
-      },
-    });
     const chart = makeChart();
     const errors: string[] = [];
     chart.on("error", ({ message }) => errors.push(message));
@@ -606,6 +737,23 @@ describe("plugins that fail", () => {
     expect(errors).toEqual(['Indicator "always-throws" failed']);
     expect(chart.bars).toHaveLength(51);
   });
+
+  it("are heard by whoever listens right after the chart was made", async () => {
+    const wrong = { ...history[0]!, close: NaN };
+    const chart = makeChart({
+      data: [wrong, ...history.slice(1, 50)],
+      indicators: ["always-throws"],
+    });
+    const errors: string[] = [];
+    chart.on("error", ({ message }) => errors.push(message));
+    expect(errors).toEqual([]);
+    await settled();
+    expect(errors).toContain("Ignored 1 bars with invalid values");
+    expect(errors).toContain('Indicator "always-throws" failed');
+    errors.length = 0;
+    chart.updateBar(wrong);
+    expect(errors).toEqual(["Ignored 1 bars with invalid values"]);
+  });
 });
 
 describe("changing the market", () => {
@@ -616,6 +764,14 @@ describe("changing the market", () => {
     );
     expect(chart.symbol).toBe("BTC");
     expect(chart.bars).toHaveLength(10);
+  });
+
+  it("asks for nothing any more once the chart is gone", async () => {
+    const { chart, feed } = await openFeed();
+    chart.destroy();
+    chart.reload();
+    chart.setMarket({ symbol: "ETH" });
+    expect(feed.requests).toHaveLength(1);
   });
 
   it("unsubscribes on every way out", async () => {

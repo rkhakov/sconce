@@ -121,6 +121,43 @@ describe("loading from a feed", () => {
   });
 
   it.each([
+    [
+      "gone",
+      () => () => {
+        throw new Error("gone");
+      },
+    ],
+    // An async one: its promise cannot be called.
+    ["is not a function", () => Promise.resolve(() => {}) as never],
+  ])("leaves a feed behind that cannot be stopped (%s) and says so", async (message, subscribe) => {
+    const { market, log } = listen();
+    const feed: Datafeed = { getBars: async () => ({ bars, hasMore: false }), subscribe };
+    market.open(feed, "BTC", "1h");
+    await settled();
+    market.open(new ManualFeed(), "ETH", "1h");
+    expect(market.bars).toEqual([]);
+    expect(market.status.kind).toBe("loading");
+    market.close();
+    expect(log.errors).toEqual([expect.stringContaining(message)]);
+  });
+
+  it("reports a feed that cannot be stopped after it moved a listener on", async () => {
+    const { market, log } = listen();
+    const feed: Datafeed = {
+      getBars: async () => ({ bars, hasMore: false }),
+      subscribe: () => {
+        market.close();
+        return () => {
+          throw new Error("gone");
+        };
+      },
+    };
+    market.open(feed, "BTC", "1h");
+    await settled();
+    expect(log.errors).toEqual(["gone"]);
+  });
+
+  it.each([
     ["NYSE", { timezone: "NYSE" }],
     ["price format", { priceFormat: { precision: 2, minMove: 0 } }],
     ["price format", { priceFormat: { precision: 2 } as PriceFormat }],

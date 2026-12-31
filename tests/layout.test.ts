@@ -201,6 +201,51 @@ describe("synchronized charts", () => {
     expect(changes).toHaveBeenCalledTimes(3);
   });
 
+  it("share them with charts that come back into the grid", () => {
+    const layout = makeLayout({
+      layout: "2h",
+      chart: { symbol: "A", timeframe: "1d" },
+      sync: { symbol: true, timeframe: true },
+    });
+    layout.setLayout("1");
+    layout.active.setMarket({ symbol: "B", timeframe: "1h" });
+    layout.setLayout("2h");
+    expect(layout.charts.map(({ symbol, timeframe }) => `${symbol} ${timeframe}`)).toEqual([
+      "B 1h",
+      "B 1h",
+    ]);
+  });
+
+  it("load nothing for the market that a chart had before it left", async () => {
+    const feed = createFeed();
+    const layout = makeLayout({
+      layout: "2h",
+      chart: { feed, symbol: "A" },
+      sync: { symbol: true },
+    });
+    layout.setLayout("1");
+    layout.active.setMarket({ symbol: "B" });
+    feed.getBars.mockClear();
+    layout.setLayout("2h");
+    await calm();
+    expect(new Set(feed.getBars.mock.calls.map(([{ symbol }]) => symbol))).toEqual(new Set(["B"]));
+  });
+
+  it("leave a chart alone that went away while the others were changed", async () => {
+    const feed = createFeed();
+    const layout = makeLayout({
+      layout: "3h",
+      chart: { feed, symbol: "A" },
+      sync: { symbol: true },
+    });
+    layout.charts[1]!.on("marketChange", () => layout.setLayout("1"));
+    feed.getBars.mockClear();
+    layout.active.setMarket({ symbol: "B" });
+    await calm();
+    // One for the active chart and one for the second, which heard of it before it went.
+    expect(feed.getBars).toHaveBeenCalledTimes(2);
+  });
+
   it("show the crosshair at the same time, with a price only where it means the same", () => {
     const data = makeBars(200);
     const layout = makeLayout({
@@ -308,6 +353,26 @@ describe("synchronized charts", () => {
     expect(first.getVisibleRange()).toEqual(before);
     enter(second);
     second.scrollTo(NOW - 60 * DAY);
+    expect(first.getVisibleRange()).toEqual(second.getVisibleRange());
+  });
+
+  it("follow the keyboard and the wheel, wherever the pointer entered last", async () => {
+    const layout = makeLayout({
+      layout: "2h",
+      chart: { feed: createFeed(), symbol: "A", timeframe: "4h" },
+      sync: { time: true },
+    });
+    await calm();
+    const [first, second] = layout.charts as [Chart, Chart];
+    const move = (chart: Chart, event: Event) => {
+      const before = chart.getVisibleRange();
+      chart.element.querySelector(".svechka-surface")!.dispatchEvent(event);
+      expect(chart.getVisibleRange()).not.toEqual(before);
+    };
+    enter(second);
+    move(first, new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    expect(second.getVisibleRange()).toEqual(first.getVisibleRange());
+    move(second, new WheelEvent("wheel", { deltaY: 100, bubbles: true }));
     expect(first.getVisibleRange()).toEqual(second.getVisibleRange());
   });
 });

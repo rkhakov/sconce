@@ -240,6 +240,20 @@ describe("fitting prices to the pane", () => {
     expect(scale.toUnit(120)).toBeCloseTo(0);
   });
 
+  it.each([
+    ["percent", 0],
+    ["indexed", 100],
+  ] as const)("counts %s from there on an axis that was dragged as well", (mode, start) => {
+    const { view, scale, fit } = fitted(mode, makeBars(100));
+    scale.auto = false;
+    scale.zoom(2);
+    const before = [120, 180].map((price) => scale.y(price));
+    view.time.right += 10;
+    fit();
+    expect(scale.toUnit(120)).toBeCloseTo(start);
+    [120, 180].forEach((price, i) => expect(scale.y(price)).toBeCloseTo(before[i]!));
+  });
+
   it("leaves prices out that a log scale cannot show", () => {
     // Closes from -40 to 39 in view.
     const { scale } = fitted("log", shifted(-150));
@@ -285,6 +299,12 @@ describe("stacked panes", () => {
     const weights = small.weightsFor({ main: 200, a: 199 });
     const [main, a] = stack(826, ["main", "a"], weights).panes;
     expect(Math.abs(main!.height - a!.height)).toBeLessThanOrEqual(3);
+  });
+
+  it("never weigh less than nothing, also when rounding left the last one a pixel short", () => {
+    const view = stack(201, ["main", "a", "b"], { main: 1, a: 1, b: 0 });
+    expect(view.panes.at(-1)!.height).toBe(31);
+    expect(Math.min(...Object.values(view.weightsFor({})))).toBeGreaterThanOrEqual(0);
   });
 
   it("share the height when all were dragged to their smallest", () => {

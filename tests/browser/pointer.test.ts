@@ -112,6 +112,62 @@ describe("moving the view", () => {
     expect((await range(page)).to).toBeCloseTo(start.to);
   });
 
+  it("stops with a button that was let go out of sight, as behind a context menu", async () => {
+    const page = await mount();
+    const mouse = await page.context().newCDPSession(page);
+    const send = (type: "mousePressed" | "mouseMoved", x: number, buttons: number) =>
+      mouse.send("Input.dispatchMouseEvent", {
+        ...{ type, x, y: 200, buttons, clickCount: 1 },
+        button: buttons ? "left" : "none",
+      });
+    await send("mousePressed", 400, 1);
+    await send("mouseMoved", 440, 1);
+    const before = await range(page);
+    await send("mouseMoved", 500, 0);
+    await send("mouseMoved", 600, 0);
+    expect(await range(page)).toEqual(before);
+    // The crosshair follows again.
+    expect(await page.evaluate(() => window.inked(596, 2, 9, 12))).toBe(true);
+  });
+
+  it("still goes to the range that is loading after a key that does not move it", async () => {
+    const page = await open();
+    const from = await page.evaluate(() => {
+      const bars = window.makeBars(3000);
+      const chart = window.mount({
+        feed: {
+          getBars: ({ before }) =>
+            before === undefined
+              ? Promise.resolve({ bars: bars.slice(-1000), hasMore: true })
+              : new Promise((resolve) => {
+                  window.log.push(() => resolve({ bars: bars.slice(0, 2000), hasMore: false }));
+                }),
+        },
+      });
+      return new Promise<number>((done) =>
+        chart.on("statusChange", () => {
+          const { time } = bars[500]!;
+          chart.setVisibleRange({ from: time, to: bars[600]!.time });
+          done(time);
+        }),
+      );
+    });
+    await page.evaluate(() => {
+      const { drawings, element } = window.subject;
+      const points = [{ time: window.START, price: 100 }];
+      const surface = element.querySelector<HTMLElement>(".svechka-surface")!;
+      const press = (key: string, ctrlKey = false) =>
+        surface.dispatchEvent(new KeyboardEvent("keydown", { key, ctrlKey }));
+      for (const key of ["Escape", "Delete"]) {
+        drawings.select(drawings.add({ type: "horizontalLine", points }));
+        press(key);
+      }
+      press("z", true);
+      (window.log[0] as () => void)();
+    });
+    await expect.poll(async () => (await range(page)).from).toBeCloseTo(from);
+  });
+
   it("leaves the wheel to the page when told to, except for pinches", async () => {
     const page = await mount({ wheelZoom: false });
     await page.addStyleTag({ content: "body { height: 3000px }" });
@@ -275,6 +331,50 @@ describe("placing drawings", () => {
     expect(await drawings(page)).toHaveLength(0);
   });
 
+  it("puts the last point where the button is let go, and shows it until then", async () => {
+    const page = await mount({ crosshair: "hidden" });
+    const placed = async () => (await drawings(page)).length;
+    const lineAt = (y: number) => page.evaluate((top) => window.inked(600, top, 4, 4), y - 2);
+    await setTool(page, "horizontalLine");
+    await page.mouse.move(400, 200);
+    await page.mouse.down();
+    expect([await placed(), await lineAt(200)]).toEqual([0, true]);
+    await page.mouse.move(400, 300, { steps: 3 });
+    expect([await placed(), await lineAt(200), await lineAt(300)]).toEqual([0, false, true]);
+    await page.mouse.up();
+    expect([await placed(), await lineAt(300)]).toEqual([1, true]);
+
+    await setTool(page, "trendLine");
+    await click(page, [300, 150]);
+    await page.mouse.move(400, 250);
+    await page.mouse.down();
+    await page.mouse.move(500, 330, { steps: 3 });
+    expect(await placed()).toBe(1);
+    await page.mouse.up();
+    const [, [x, y]] = (await points(page)) as [number[], [number, number]];
+    expect(Math.abs(x - 500)).toBeLessThanOrEqual(4);
+    expect(Math.abs(y - 330)).toBeLessThanOrEqual(1);
+  });
+
+  it("lets the axis and the line between panes be dragged before the last point", async () => {
+    const page = await mount({ indicators: ["rsi"] });
+    const layout = () =>
+      page.evaluate(() => {
+        window.subject.flush();
+        return [window.subject.panes[1]!.top, window.view.y(100) - window.view.y(110)] as const;
+      });
+    await setTool(page, "trendLine");
+    await click(page, [300, 150]);
+    const [top, height] = await layout();
+    await drag(page, [500, top], [500, top - 40]);
+    await drag(page, [980, 100], [980, 250]);
+    const [movedTop, scaled] = await layout();
+    expect(Math.abs(movedTop - top + 40)).toBeLessThanOrEqual(1);
+    expect(scaled).toBeLessThan(height * 0.7);
+    await click(page, [500, 250]);
+    expect(await drawings(page)).toHaveLength(1);
+  });
+
   it("works on an indicator's pane", async () => {
     const page = await mount({ indicators: ["rsi"] });
     await setTool(page, "trendLine");
@@ -354,6 +454,46 @@ describe("placing drawings", () => {
     // 45 degrees, but for snapping to bars.
     expect(Math.abs(b[0]! - a[0]! - (b[1]! - a[1]!))).toBeLessThanOrEqual(5);
     expect(b[0]! - a[0]!).toBeGreaterThan(60);
+  });
+
+  it("straightens lines with the magnet on as well", async () => {
+    const page = await mount();
+    await page.evaluate(() => (window.subject.drawings.magnet = "strong"));
+    await setTool(page, "trendLine");
+    await click(page, [300, 200]);
+    const rise = async () => {
+      const [a, b] = (await points(page)) as [number[], number[]];
+      return Math.abs(b[1]! - a[1]!);
+    };
+    // The first point went to a price of its bar.
+    const y = await page.evaluate(() => {
+      const { subject: chart, view } = window;
+      return view.y(chart.bars[view.indexOf(view.timeAt(300))]!.close);
+    });
+    await page.keyboard.down("Shift");
+    await click(page, [480, y + 10]);
+    expect(await rise()).toBeLessThanOrEqual(1);
+    const [, handle] = await handles(page);
+    await drag(page, handle!, [handle![0]! + 80, handle![1]! + 12]);
+    await page.keyboard.up("Shift");
+    expect(await rise()).toBeLessThanOrEqual(1);
+  });
+
+  it("are not double-clicked by the clicks that place them", async () => {
+    const page = await mount();
+    await page.evaluate(
+      () => void window.subject.on("doubleClick", ({ drawing }) => window.log.push(drawing)),
+    );
+    const doubleClicked = () => page.evaluate(() => window.log.length);
+    await setTool(page, "horizontalLine");
+    await page.mouse.dblclick(400, 200);
+    await setTool(page, "trendLine");
+    await click(page, [300, 300]);
+    await page.mouse.dblclick(500, 330);
+    expect(await drawings(page)).toHaveLength(2);
+    expect(await doubleClicked()).toBe(0);
+    await page.mouse.dblclick(400, 200);
+    expect(await doubleClicked()).toBe(1);
   });
 
   it("lets a rectangle's edge follow the pointer while Shift is held", async () => {
@@ -491,6 +631,66 @@ describe("selected drawings", () => {
     expect(await drawings(page)).toEqual(start);
   });
 
+  it("leave no undo step when they end where they began", async () => {
+    const { page, middle } = await withLine();
+    const start = await drawings(page);
+    await page.evaluate(() => {
+      const { drawings, history } = window.subject;
+      drawings.update(drawings.list[0]!.id, { style: { width: 5 } });
+      history.undo();
+    });
+    await drag(page, middle, [middle[0]! + 60, middle[1]!], [middle[0]! + 2, middle[1]!]);
+    expect(await drawings(page)).toEqual(start);
+    expect(await page.evaluate(() => window.subject.history.canRedo)).toBe(true);
+  });
+
+  it("keep what else an open undo step holds when they are dragged back", async () => {
+    const { page, middle } = await withLine();
+    await page.evaluate(() => {
+      const { drawings, history } = window.subject;
+      history.begin();
+      drawings.update(drawings.list[0]!.id, { style: { color: "up" } });
+    });
+    const color = () => page.evaluate(() => window.subject.drawings.list[0]!.style.color);
+    await drag(page, middle, [middle[0]! + 60, middle[1]!], [middle[0]! + 2, middle[1]!]);
+    expect(await color()).toBe("up");
+    await page.keyboard.press("ControlOrMeta+z");
+    expect(await color()).toBe("accent");
+  });
+
+  it("are undone and redone on a Russian keyboard", async () => {
+    const { page } = await withLine();
+    const press = (key: string, code: string, shiftKey = false) =>
+      page.evaluate(
+        (init) =>
+          window.subject.element
+            .querySelector(".svechka-surface")!
+            .dispatchEvent(new KeyboardEvent("keydown", { ...init, ctrlKey: true })),
+        { key, code, shiftKey },
+      );
+    await press("я", "KeyZ");
+    expect(await drawings(page)).toHaveLength(0);
+    await press("Я", "KeyZ", true);
+    expect(await drawings(page)).toHaveLength(1);
+    await press("я", "KeyZ");
+    await press("н", "KeyY");
+    expect(await drawings(page)).toHaveLength(1);
+  });
+
+  it("may be removed by whoever hears that they were selected", async () => {
+    const { page, middle } = await withLine();
+    await page.evaluate(() => {
+      const { drawings } = window.subject;
+      window.subject.on("selectionChange", ({ selected }) => {
+        if (selected) drawings.remove(selected);
+      });
+    });
+    const before = await range(page);
+    await drag(page, middle, [middle[0]! + 80, middle[1]!]);
+    expect(await drawings(page)).toHaveLength(0);
+    expect((before.from - (await range(page)).from) / HOUR).toBeCloseTo(10);
+  });
+
   it("report a double click", async () => {
     const { page, middle } = await withLine();
     await page.evaluate(
@@ -521,6 +721,45 @@ describe("clicks", () => {
     await click(page, [x, y]);
     await click(page, [x, 500]);
     expect(await page.evaluate(() => window.log)).toEqual(["sold", [350, "main"], [350, "main"]]);
+  });
+
+  it("reach the marker and the plot under a drawing, which stays selected", async () => {
+    const page = await mount();
+    const at = await page.evaluate(() => {
+      const chart = window.subject;
+      const { time, high } = chart.bars[250]!;
+      chart.drawings.add({ type: "horizontalLine", points: [{ time, price: high }] });
+      chart.setMarkers([
+        { id: "sold", time, position: "price", price: high, shape: "circle", color: "down" },
+      ]);
+      chart.on("click", ({ pane }) => window.log.push(pane));
+      chart.on("markerClick", ({ id }) => window.log.push(id));
+      chart.flush();
+      return [window.view.x(time), window.view.y(high)] as const;
+    });
+    await click(page, at);
+    await click(page, [at[0] + 100, at[1]]);
+    expect(await page.evaluate(() => window.log)).toEqual(["sold", "main", "main"]);
+    expect(await page.evaluate(() => window.subject.drawings.selected)).not.toBeNull();
+    await drag(page, at, [at[0], at[1] + 50]);
+    expect(await page.evaluate(() => window.log.length)).toBe(3);
+  });
+
+  it("on a marker may open another market", async () => {
+    const page = await mount();
+    const at = await page.evaluate(() => {
+      const chart = window.subject;
+      const { time, high } = chart.bars[250]!;
+      chart.setMarkers([
+        { id: "sold", time, position: "price", price: high, shape: "circle", color: "down" },
+      ]);
+      chart.on("markerClick", () => chart.setMarket({ symbol: "ETH" }));
+      chart.on("click", ({ pane }) => window.log.push(pane));
+      chart.flush();
+      return [window.view.x(time), window.view.y(high)] as const;
+    });
+    await click(page, at);
+    expect(await page.evaluate(() => [window.subject.symbol, window.log])).toEqual(["ETH", []]);
   });
 
   it("of a daily chart are shown on the first bar of their day in one of trading hours", async () => {

@@ -17,11 +17,18 @@ export interface DrawingInit extends Partial<Omit<Drawing, "type" | "points">> {
   points: Drawing["points"];
 }
 
+/** JSON has no NaN, so a saved state with one could not be read again. */
+const checkPoints = (type: string, points: Drawing["points"]): void => {
+  if (!points.every(({ time, price }) => Number.isFinite(time) && Number.isFinite(price)))
+    throw new Error(`"${type}" needs points with a finite time and price`);
+};
+
 export const createDrawing = (init: DrawingInit): Drawing => {
   const definition = drawingRegistry.get(init.type);
   if (!definition) throw new Error(`Unknown drawing type "${init.type}"`);
   if (init.points.length !== definition.points)
     throw new Error(`"${init.type}" needs ${definition.points} points, got ${init.points.length}`);
+  checkPoints(init.type, init.points);
   return {
     id: init.id ?? createId(),
     type: init.type,
@@ -63,20 +70,20 @@ export class DrawingManager {
     return this.list.find((drawing) => drawing.id === id);
   }
 
-  /** Returns the id of the new drawing. Throws when `type` is not registered. */
+  /** Returns the id of the new drawing. Throws for an unknown type or points that do not fit it. */
   add(init: DrawingInit): string {
     const drawing = createDrawing(init);
     this.#document.drawings = [...this.list, drawing];
     return drawing.id;
   }
 
-  /** `style` is merged with the current one. */
+  /** `style` is merged with the current one. Throws for points that are not finite. */
   update(id: string, patch: Partial<Omit<Drawing, "id" | "type">>): void {
-    this.#document.drawings = this.list.map((drawing) =>
-      drawing.id === id
-        ? { ...drawing, ...patch, style: { ...drawing.style, ...patch.style } }
-        : drawing,
-    );
+    this.#document.drawings = this.list.map((drawing) => {
+      if (drawing.id !== id) return drawing;
+      if (patch.points) checkPoints(drawing.type, patch.points);
+      return { ...drawing, ...patch, style: { ...drawing.style, ...patch.style } };
+    });
   }
 
   /** Lock, unlock, hide or show every drawing in one undo step. */

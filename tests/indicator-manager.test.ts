@@ -6,8 +6,10 @@ import {
   indicatorRegistry,
   plotValue,
   registerIndicator,
+  type ComputedIndicator,
 } from "../src/indicators/manager";
 import { sma } from "../src/indicators/math";
+import type { ColoredValues } from "../src/indicators/types";
 import { ChartDocument } from "../src/state/document";
 import type { Bar, Timeframe } from "../src/types";
 import { DAY, HOUR, makeBars, START } from "./helpers";
@@ -73,11 +75,41 @@ describe("indicators on a longer timeframe", () => {
     expect(line(manager, 7)).toEqual([NaN, NaN, 102, 102, 102, 105, 105]);
   });
 
-  it("are shifted by as many bars as their own bars are long", () => {
-    const { manager } = setup(makeBars(24 * 60));
+  const weekdays = Array.from({ length: 60 }, (_, day) => day).filter((day) => day % 7 < 5);
+  it.each([
+    ["around the clock", makeBars(24 * 60 - 20, START + 9 * HOUR), 24],
+    [
+      "in sessions of 7 hours",
+      weekdays.flatMap((day) => makeBars(7, START + day * DAY + 14 * HOUR)).slice(5, -4),
+      7,
+    ],
+    ["for too short a time to tell", makeBars(30), 24],
+  ])("are shifted by the bars in their own bars when trading runs %s", (_, bars, perDay) => {
+    const { manager } = setup(bars);
     manager.add({ type: "ichimoku", timeframe: "1d" });
     const [ichimoku] = manager.computed();
-    expect(ichimoku!.plots.find(({ id }) => id === "leadingA")!.offset).toBe(25 * 24);
+    expect(ichimoku!.plots.find(({ id }) => id === "leadingA")!.offset).toBe(25 * perDay);
+  });
+
+  it.each(["volume", "macd"])("have a color for %s before the first long bar is over", (type) => {
+    const { manager } = setup(makeBars(30));
+    manager.add({ type, timeframe: "1d" });
+    const [{ plots, outputs }] = manager.computed() as [ComputedIndicator];
+    const histogram = plots.find((plot) => plot.kind === "histogram")!;
+    const { colors } = outputs[histogram.id] as ColoredValues;
+    expect(histogram.colors[colors[0]!]).toBe("up");
+  });
+
+  it("are refused when the timeframe is not one, and the list stays as it is", () => {
+    const { manager } = setup(makeBars(5));
+    const id = manager.add("sma");
+    const before = manager.list;
+    for (const timeframe of ["1D", ""] as string[] as Timeframe[]) {
+      const message = `Invalid timeframe "${timeframe}"`;
+      expect(() => manager.add({ type: "sma", timeframe })).toThrow(message);
+      expect(() => manager.update(id, { timeframe })).toThrow(message);
+    }
+    expect(manager.list).toBe(before);
   });
 
   it("are computed as usual when the chart already shows that timeframe or a longer one", () => {
@@ -155,6 +187,29 @@ describe("plugins that fail", () => {
     source.version += 1;
     manager.computed();
     expect(errors).toHaveLength(2);
+  });
+
+  it("do not stop other indicators from being added", () => {
+    const { manager } = setup(makeBars(5));
+    manager.add(broken("broken-neighbor", "plots").type);
+    manager.add("ema");
+    expect(manager.list.map(({ type }) => type)).toEqual(["broken-neighbor", "ema"]);
+  });
+
+  it("are gone at once when whoever hears of the error removes them", () => {
+    const { source, document } = setup(makeBars(5));
+    const state = broken("broken-removed", "compute");
+    document.indicators = [state as (typeof document.indicators)[0]];
+    const manager: IndicatorManager = new IndicatorManager(
+      document,
+      () => source,
+      () => {
+        manager.remove(state.id);
+        // The chart lays out its panes again whenever the list changes.
+        manager.computed();
+      },
+    );
+    expect(manager.computed()).toEqual([]);
   });
 
   it("and types that are not registered stay in the list", () => {

@@ -1,6 +1,6 @@
 # Contributing
 
-You need Node 22 or later, pnpm, and Google Chrome for the browser tests.
+You need pnpm, Google Chrome for the browser tests, and Node 22.22, 24.15, 26, or later.
 
 ```sh
 pnpm install

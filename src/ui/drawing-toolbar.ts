@@ -18,15 +18,18 @@ const line = (width: number, dash: Dash) => {
 
 const WIDTHS = [1, 2, 3, 4, 6, 8];
 
-/** How far a copy lands from the original, in pixels. */
+/** About how far a copy lands from the original, in pixels. */
 const COPY_OFFSET = 24;
 
 const duplicate = (chart: Chart, drawing: Drawing): void => {
-  const view = chart.paneView(drawing.pane);
+  const view = chart.drawingView(drawing.pane);
   if (!view) return;
   const { type, pane, style } = drawing;
+  const { barSpacing } = chart.getState();
+  // Whole bars, so that every point moves by the same number of them.
+  const dx = Math.max(1, Math.round(COPY_OFFSET / barSpacing)) * barSpacing;
   const points = drawing.points.map(({ time, price }) => ({
-    time: view.timeAt(view.x(time) + COPY_OFFSET),
+    time: view.timeAt(view.x(time) + dx),
     price: Number(view.priceAt(view.y(price) + COPY_OFFSET).toPrecision(8)),
   }));
   chart.drawings.select(chart.drawings.add({ type, pane, style, points }));

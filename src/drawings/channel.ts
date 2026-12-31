@@ -1,19 +1,16 @@
 import type { Anchor, Point } from "../types";
 import { color, dash, defineDrawing, fillOpacity, stroke, width } from "./define";
 
+/** Height at `x` of the line through `a` and `b`. */
+const lineAt = (a: Point, b: Point, x: number): number =>
+  a.x === b.x ? a.y : a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);
+
 /** The base line, the line parallel to it through the third point, and the line between them. */
 const channelLines = ([a, b, c]: readonly Point[]) => {
-  const run = b!.x - a!.x;
-  const t = run === 0 ? 0 : (c!.x - a!.x) / run;
-  const offset = c!.y - (a!.y + (b!.y - a!.y) * t);
+  const offset = c!.y - lineAt(a!, b!, c!.x);
   const shifted = (by: number) => [a!, b!].map(({ x, y }) => ({ x, y: y + by }));
   return { base: [a!, b!], middle: shifted(offset / 2), parallel: shifted(offset) };
 };
-
-const priceOnLine = (a: Anchor, b: Anchor, time: number): number =>
-  a.time === b.time
-    ? a.price
-    : a.price + ((b.price - a.price) * (time - a.time)) / (b.time - a.time);
 
 export const channel = defineDrawing({
   type: "channel",
@@ -45,15 +42,21 @@ export const channel = defineDrawing({
     const [a, b] = parallel;
     return [...base, ...parallel, { x: (a!.x + b!.x) / 2, y: (a!.y + b!.y) / 2 }];
   },
-  moveHandle: ([a, b, c], index, to) => {
+  moveHandle: ([a, b, c], index, to, view) => {
     switch (index) {
       case 0:
       case 1: {
         const [start, end] = index === 0 ? [to, b!] : [a!, to];
-        // The third point follows, so the channel keeps its height.
-        const time = c!.time === (index === 0 ? a! : b!).time ? to.time : c!.time;
-        const shift = priceOnLine(start, end, time) - priceOnLine(a!, b!, c!.time);
-        return [start, end, { time, price: c!.price + shift }];
+        const pixel = ({ time, price }: Anchor) => ({ x: view.x(time), y: view.y(price) });
+        const third = pixel(c!);
+        const offset = third.y - lineAt(pixel(a!), pixel(b!), third.x);
+        const [from, until] = [pixel(start), pixel(end)];
+        // The third point follows, so the channel keeps its height. It has to be over the base line:
+        // farther out a steep one leads to prices without end.
+        const isOver = (third.x - from.x) * (third.x - until.x) <= 0;
+        const time = isOver ? c!.time : to.time;
+        const price = view.priceAt(lineAt(from, until, view.x(time)) + offset);
+        return [start, end, { time, price: Number(price.toPrecision(12)) }];
       }
       case 2:
         return [{ time: to.time, price: a!.price }, b!, to];

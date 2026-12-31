@@ -10,13 +10,20 @@ import {
   shallowReactive,
   type App,
 } from "vue";
-import type { Chart as ChartInstance, ChartOptions } from "../src";
+import type { Chart as ChartInstance, ChartLayout, ChartOptions, Datafeed } from "../src";
 import type { TopBarItem, Workspace as WorkspaceInstance, WorkspaceOptions } from "../src/ui";
 import { Chart, Workspace } from "../src/vue";
 import { useDom } from "./dom";
-import { makeBars } from "./helpers";
+import { makeBars, settled } from "./helpers";
 
 useDom();
+
+class PrivateFeed implements Datafeed {
+  #bars = makeBars(300);
+  async getBars() {
+    return { bars: this.#bars, hasMore: false };
+  }
+}
 
 let container: HTMLElement;
 let app: App;
@@ -69,6 +76,26 @@ describe("Vue chart", () => {
     await nextTick();
     expect(exposed.value!.chart!.settings.theme).toBe("dark");
     expect(exposed.value!.chart!.timeframe).toBe("4h");
+  });
+
+  it("catches up once a refused prop is corrected", async () => {
+    const { props, exposed } = mount<ChartOptions>(Chart, { symbol: "BTC", data: makeBars(300) });
+    const refused = vi.fn();
+    app.config.errorHandler = refused;
+    Object.assign(props, { symbol: "ETH", data: makeBars(200), timezone: "Mars/Base" });
+    await nextTick();
+    expect(refused).toHaveBeenCalledOnce();
+    props.timezone = "Asia/Tokyo";
+    await nextTick();
+    const { symbol, bars, settings } = exposed.value!.chart!;
+    expect([symbol, bars.length, settings.timezone]).toEqual(["ETH", 200, "Asia/Tokyo"]);
+  });
+
+  it("loads from a feed with private fields in a reactive object", async () => {
+    const options = reactive({ symbol: "BTC", feed: new PrivateFeed() });
+    const { exposed } = mount<ChartOptions>(Chart, options);
+    await settled();
+    expect(exposed.value!.chart!.bars).toHaveLength(300);
   });
 
   it("leaves on what is on by default", () => {
@@ -146,5 +173,23 @@ describe("Vue workspace", () => {
     topBar.push("indicators", "screenshot");
     await nextTick();
     expect(container.querySelectorAll("button").length).toBeGreaterThan(buttons);
+  });
+
+  it("loads from a feed with private fields in a reactive object", async () => {
+    const chart = reactive({ symbol: "BTC", feed: new PrivateFeed() });
+    const { exposed } = mount<WorkspaceOptions>(Workspace, { chart });
+    await settled();
+    expect(exposed.value!.workspace!.layout.active.bars).toHaveLength(300);
+  });
+
+  it("gives a layout and charts that work from reactive state", () => {
+    const { exposed } = mount<WorkspaceOptions>(Workspace, { layout: "2h" });
+    const layout = ref<ChartLayout>();
+    const chart = ref<ChartInstance>();
+    layout.value = exposed.value!.workspace!.layout;
+    chart.value = exposed.value!.workspace!.layout.charts[1]!;
+    layout.value.setActive(1);
+    chart.value.setMarket({ symbol: "ETH" });
+    expect(layout.value.active.symbol).toBe("ETH");
   });
 });

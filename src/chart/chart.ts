@@ -16,12 +16,13 @@ import type { ChartState, IndicatorState } from "../state/types";
 import { adoptCoreStyles } from "../styles";
 import type { Bar, BarInput, Datafeed, SymbolInfo, Timeframe, TimeRange } from "../types";
 import { formatCompact, formatPrice, inferPriceFormat } from "../view/format";
-import { isColor, readTheme, THEME_TOKENS } from "../view/theme";
+import { pageColor, readTheme, THEME_TOKENS } from "../view/theme";
 import { tickWeights } from "../view/time-ticks";
 import { Interaction, type InteractionHost } from "./interaction";
 import { checkSettings, defaultSettings, type ChartOptions, type ChartSettings } from "./options";
 import {
   autoscale,
+  crosshairLine,
   paintBase,
   paintTop,
   type CrosshairState,
@@ -64,7 +65,10 @@ export interface ChartEvents {
   selectionChange: DrawingSelection;
   settingsChange: Readonly<ChartSettings>;
   panesChange: readonly PaneLayout[];
-  /** `getState` would now return something new. Fires often during a drag; see `persist`. */
+  /**
+   * `getState` would now return something new. Fires often during a drag; see `persist`. A zoom
+   * made by code is told together with the next change.
+   */
   stateChange: null;
   click: CrosshairEvent;
   /** Double click on the plot, with the id of the drawing under it. */
@@ -86,6 +90,13 @@ const PAGING_REACH = 50_000;
  * on 100,000 bars or on a machine without a GPU, ticks are merged so that it uses a fifth of the time.
  */
 const TICK_BUDGET = 8;
+
+/** The view keeps what it is given, so that every later update would trip over a wrong number. */
+const checkFinite = (method: string, ...values: readonly number[]): void => {
+  for (const value of values)
+    if (!Number.isFinite(value))
+      throw new RangeError(`${method} needs a finite number, got ${value}`);
+};
 
 /** A change of view that was asked for from outside. */
 interface ViewRequest {
@@ -127,8 +138,10 @@ export class Chart {
     indicators: NonNullable<ChartOptions["indicatorScope"]>;
   };
   readonly #startIndicators: readonly IndicatorState[];
-  /** Definitions, drawings and overlays whose code threw while painting. Each is reported once. */
+  /** Definitions, drawings and overlays whose code threw when it was painted last. */
   readonly #failed = new WeakSet<object>();
+  /** Those that ever did. Each is reported once. */
+  readonly #reported = new WeakSet<object>();
 
   #settings: ChartSettings;
   #chartTypeOptions: ChartState["chartTypeOptions"];
@@ -143,10 +156,15 @@ export class Chart {
   /** Waits for data and a size, then for the older pages it needs. */
   #request: ViewRequest | null = null;
   #range: TimeRange | null = null;
+  /** Bar spacing at the last `stateChange`. */
+  #toldSpacing: number;
+  /** The lists that listeners know. */
+  #told: Pick<ChartDocument, "indicators" | "drawings">;
   #frame = 0;
   /** Milliseconds that the last full frame kept the browser busy. */
   #paintTime = 0;
   #dirty: "none" | "top" | "base" = "none";
+  #constructed = false;
   #destroyed = false;
 
   constructor(container: HTMLElement, options: ChartOptions = {}) {
@@ -196,11 +214,13 @@ export class Chart {
     this.#applyTheme();
     this.#view = new ChartView(this.#timeframe, readTheme(this.#probe));
     if (state) this.#view.time.barSpacing = state.barSpacing;
+    this.#toldSpacing = this.#view.time.barSpacing;
     this.#document = new ChartDocument(
       { drawings: state?.drawings ?? {}, indicators: state?.indicators ?? {} },
       this.#scopeKeys(),
       () => this.#documentChanged(),
     );
+    this.#told = { indicators: this.#document.indicators, drawings: this.#document.drawings };
     this.history = this.#document;
     this.#market = new Market({
       bars: (change) => this.#barsChanged(change),
@@ -216,7 +236,7 @@ export class Chart {
         this.#marketSettingsChanged();
         this.#emit("symbolInfoChange", info);
       },
-      error: (error) => this.#emit("error", error),
+      error: (error) => this.#report(error),
     });
     this.indicators = new IndicatorManager(
       this.#document,
@@ -226,7 +246,7 @@ export class Chart {
         timeframe: this.#timeframe,
         timezone: this.#dayZone,
       }),
-      (error) => this.#emit("error", error),
+      (error) => this.#report(error),
     );
     this.drawings = new DrawingManager(this.#document, () => {
       const { selected, tool } = this.drawings;
@@ -262,6 +282,7 @@ export class Chart {
     this.#resize();
     if (this.#feed) this.reload();
     else if (options.data) this.setData(options.data);
+    this.#constructed = true;
   }
 
   // Events
@@ -276,6 +297,17 @@ export class Chart {
 
   #emit<K extends keyof ChartEvents>(event: K, payload: ChartEvents[K]): void {
     this.#events.emit(event, payload);
+  }
+
+  #report(error: Error): void {
+    if (this.#constructed) this.#emit("error", error);
+    // Nobody can listen before the constructor returns.
+    else queueMicrotask(() => this.#emit("error", error));
+  }
+
+  #stateChanged(): void {
+    this.#toldSpacing = this.#view.time.barSpacing;
+    this.#emit("stateChange", null);
   }
 
   // Market and data
@@ -322,7 +354,7 @@ export class Chart {
     parseTimeframe(timeframe);
     if (!this.#moveTo(symbol, timeframe)) return;
     this.#marketChanged();
-    this.#emit("stateChange", null);
+    this.#stateChanged();
   }
 
   /** Replaces the feed. Null hands the data over to the host. */
@@ -335,6 +367,7 @@ export class Chart {
 
   /** Asks the feed for everything again, for example after an error. */
   reload(): void {
+    if (this.#destroyed) return;
     if (this.#feed && this.#symbol) this.#market.open(this.#feed, this.#symbol, this.#timeframe);
     else this.#market.clear();
   }
@@ -369,7 +402,7 @@ export class Chart {
     this.#applySettings(next);
     const { chartType, scaleMode, colors } = current;
     if (next.chartType !== chartType || next.scaleMode !== scaleMode || next.colors !== colors)
-      this.#emit("stateChange", null);
+      this.#stateChanged();
   }
 
   #applySettings(next: ChartSettings): void {
@@ -403,7 +436,7 @@ export class Chart {
     };
     this.#invalidate("base");
     this.#emit("settingsChange", this.#settings);
-    this.#emit("stateChange", null);
+    this.#stateChanged();
   }
 
   /** Reads the CSS variables again. Called automatically when `<html>` or `<body>` change theme. */
@@ -450,6 +483,7 @@ export class Chart {
    * loaded until `from` is there, unless more than 50,000 are missing.
    */
   setVisibleRange(range: TimeRange): void {
+    checkFinite("setVisibleRange", range.from, range.to);
     this.#whenReady(
       ({ time, bars, timeframe, dayZone }) =>
         time.setRange(
@@ -462,6 +496,7 @@ export class Chart {
 
   /** Brings a time to the center, or to the right edge, at the current zoom. */
   scrollTo(time: number, align: "center" | "right" = "center"): void {
+    checkFinite("scrollTo", time);
     this.#whenReady((view) => {
       const half = view.time.width / view.time.barSpacing / 2;
       view.time.right = view.indexOf(time) + (align === "center" ? half : 0.5);
@@ -480,6 +515,7 @@ export class Chart {
 
   /** `factor` above 1 zooms in around the middle of the view. */
   zoom(factor: number): void {
+    checkFinite("zoom", factor);
     this.#whenReady((view) => view.time.zoom(factor, view.time.width / 2));
   }
 
@@ -502,15 +538,23 @@ export class Chart {
     return pane ? this.#view.paneView(pane) : null;
   }
 
+  /**
+   * Like `paneView`, but for the points of drawings: a time at which the market was closed belongs to
+   * the next bar, and one before the first bar is placed by the average distance of the bars.
+   */
+  drawingView(id = "main"): PaneView | null {
+    const pane = this.#view.pane(id);
+    return pane ? this.#view.drawingView(pane) : null;
+  }
+
   /** Shows the crosshair at a time, as for a chart that follows another one. Null hides it. */
   setCrosshair(position: { time: number; price?: number } | null): void {
     if (!position || !this.#view.bars.length) return this.#setCrosshair(null);
-    const { main } = this.#view;
-    const y = position.price === undefined ? NaN : main.scale.y(position.price);
+    const { time, price } = position;
+    checkFinite("setCrosshair", time);
     this.#setCrosshair({
-      index: this.#view.anchorIndex(position.time),
-      // A price out of view would put the line on another pane.
-      at: y >= 0 && y <= main.height ? { pane: main.id, y } : null,
+      index: this.#view.anchorIndex(time),
+      at: price === undefined ? null : { price },
     });
   }
 
@@ -570,25 +614,25 @@ export class Chart {
     if (moved) this.#marketChanged();
     else this.#seedIndicators();
     this.#viewChanged();
-    this.#emit("stateChange", null);
+    this.#stateChanged();
   }
 
-  /** The chart as an image, without the crosshair. */
+  /** The chart as an image, without the crosshair, the selection and a drawing being placed. */
   screenshot(): HTMLCanvasElement {
-    const crosshair = this.#crosshair;
-    this.#crosshair = null;
     this.#dirty = "base";
     this.flush();
     const image = this.element.ownerDocument.createElement("canvas");
     image.width = this.#base.width;
     image.height = this.#base.height;
     const canvas = image.getContext("2d");
+    const top = this.#top.getContext("2d");
     // Canvas refuses to copy an empty picture, as of a chart that has not been shown yet.
-    if (canvas && image.width && image.height) {
+    if (canvas && top && image.width && image.height) {
+      const scene = this.#scene();
+      paintTop(top, { ...scene, crosshair: null, selected: null, hovered: null, preview: null });
       canvas.drawImage(this.#base, 0, 0);
       canvas.drawImage(this.#top, 0, 0);
     }
-    this.#crosshair = crosshair;
     this.#invalidate("top");
     return image;
   }
@@ -644,7 +688,7 @@ export class Chart {
 
   /** Zone in which days of this market begin. */
   get #dayZone(): string {
-    return this.#symbolInfo?.timezone ?? this.#settings.exchangeTimezone;
+    return this.#symbolInfo?.timezone || this.#settings.exchangeTimezone;
   }
 
   get #axisZone(): string {
@@ -712,10 +756,12 @@ export class Chart {
   #attempt(source: object, run: () => void): void {
     try {
       run();
+      this.#failed.delete(source);
     } catch (cause) {
-      if (this.#failed.has(source)) return;
       this.#failed.add(source);
-      this.#emit("error", toError(cause));
+      if (this.#reported.has(source)) return;
+      this.#reported.add(source);
+      this.#report(toError(cause));
     }
   }
 
@@ -741,12 +787,13 @@ export class Chart {
         // The user took over.
         this.#request = null;
         this.#viewChanged();
-        this.#emit("stateChange", null);
+        // Where the view is in time is not saved.
+        if (this.#view.time.barSpacing !== this.#toldSpacing) this.#stateChanged();
       },
       panesResized: (heights) => {
         this.#paneWeights = { ...this.#paneWeights, ...this.#view.weightsFor(heights) };
         this.#layoutPanes();
-        this.#emit("stateChange", null);
+        this.#stateChanged();
       },
       crosshairChanged: (crosshair) => this.#setCrosshair(crosshair),
       repaint: () => this.#invalidate("top"),
@@ -763,13 +810,14 @@ export class Chart {
     };
   }
 
-  #eventAt({ index, at }: CrosshairState): CrosshairEvent {
-    const pane = at && this.#view.pane(at.pane);
+  #eventAt(crosshair: CrosshairState): CrosshairEvent {
+    const { index } = crosshair;
+    const line = crosshairLine(this.#view, crosshair);
     return {
       time: this.#view.timeAt(index),
       bar: this.#view.bars[index] ?? null,
-      price: pane ? pane.scale.priceAt(at.y) : null,
-      pane: pane?.id ?? null,
+      price: line?.price ?? null,
+      pane: line?.pane.id ?? null,
     };
   }
 
@@ -786,10 +834,11 @@ export class Chart {
     if (!clientWidth || !clientHeight) return;
     // A container outside the page has no theme yet.
     if (!this.#view.width) this.refreshTheme();
+    const { time } = this.#view;
+    const hadRoom = time.width > 0;
     this.#view.resize(clientWidth, clientHeight);
     // All bars in a panel that was still opening are a speck in the open one.
-    const { barSpacing } = this.#view.time;
-    if (barSpacing < 2) this.#setSpacing(barSpacing);
+    if (!hadRoom || time.barSpacing < 2) this.#setSpacing(time.barSpacing);
     this.#layoutPanes();
     this.#settleView();
   }
@@ -874,8 +923,10 @@ export class Chart {
     const { theme, colors } = this.#settings;
     style.colorScheme = theme === "auto" ? "" : theme;
     for (const token of THEME_TOKENS) {
-      const color = colors[token];
-      if (color && isColor(color)) style.setProperty(`--_${token}`, color);
+      const color = pageColor(colors[token] ?? "");
+      // Here `var()` and `light-dark()` are fine. jsdom cannot tell.
+      if (color && (globalThis.CSS?.supports?.("color", color) ?? true))
+        style.setProperty(`--_${token}`, color);
       else style.removeProperty(`--_${token}`);
     }
   }
@@ -921,10 +972,18 @@ export class Chart {
   #documentChanged(): void {
     const { selected } = this.drawings;
     if (selected && !this.drawings.get(selected)) this.drawings.select(null);
-    this.#layoutPanes();
-    this.#emit("indicatorsChange", this.indicators.list);
-    this.#emit("drawingsChange", this.drawings.list);
-    this.#emit("stateChange", null);
+    const { indicators, drawings } = this.#told;
+    this.#told = { indicators: this.indicators.list, drawings: this.drawings.list };
+    if (this.#told.indicators !== indicators) {
+      this.#layoutPanes();
+      this.#emit("indicatorsChange", this.indicators.list);
+    }
+    if (this.#told.drawings !== drawings) {
+      // An overlay may paint something for the drawings.
+      this.#invalidate(this.#overlays.size ? "base" : "top");
+      this.#emit("drawingsChange", this.drawings.list);
+    }
+    this.#stateChanged();
   }
 
   #transformBars(): void {
@@ -953,25 +1012,31 @@ export class Chart {
       case "extend":
         time.prepend(change.prepended);
         time.extend(bars.length);
+        // The last page of history tells how many bars there are to zoom out to.
+        if (change.prepended > 0) this.#setSpacing(time.barSpacing);
         if (this.#crosshair) this.#crosshair.index += change.prepended;
-        // A replay may start with a few round prices.
-        if (inferPriceFormat(bars.slice(-1)).precision > this.#view.priceFormat.precision)
-          this.#applyPriceFormat();
         break;
       case "update":
         break;
     }
+    const measured = !this.#settings.priceFormat && !this.#symbolInfo?.priceFormat;
+    // A replay may start with a few round prices, and a live bar with one.
+    if (measured && inferPriceFormat(bars.slice(-1)).precision > this.#view.priceFormat.precision)
+      this.#applyPriceFormat();
     time.clamp();
     if (change.kind !== "update") this.#weights = tickWeights(bars, this.#axisZone);
     this.#emit("barsChange", bars);
     this.#settleView();
   }
 
-  /** Keeps a saved zoom until there are bars, and pages that may follow, to measure it against. */
+  /**
+   * Keeps a saved zoom until there is room, and bars and pages that may follow, to measure it
+   * against.
+   */
   #setSpacing(spacing: number): void {
     const { time } = this.#view;
     const loaded = this.#market.bars.length;
-    if (loaded)
+    if (loaded && time.width)
       time.setSpacing(spacing, this.#market.hasOlder ? Math.max(loaded, PAGING_REACH) : loaded);
     else time.barSpacing = spacing;
   }

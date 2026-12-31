@@ -15,6 +15,8 @@ interface Edit {
 const HISTORY_LIMIT = 200;
 const EMPTY: readonly never[] = [];
 const id = (edit: { slice: Slice; key: string }) => `${edit.slice}:${edit.key}`;
+const same = (a: List<Slice>, b: List<Slice>): boolean =>
+  a.length === b.length && a.every((item, i) => item === b[i]);
 
 /**
  * The user's work on one chart: drawings and indicators per scope key, with undo. Lists are
@@ -88,7 +90,9 @@ export class ChartDocument {
   }
 
   commit(): void {
-    const edits = [...(this.#open?.values() ?? [])].filter((edit) => edit.before !== edit.after);
+    const edits = [...(this.#open?.values() ?? [])].filter(
+      ({ before, after }) => !same(before, after),
+    );
     this.#open = null;
     if (!edits.length) return;
     this.#record(edits);
@@ -125,7 +129,7 @@ export class ChartDocument {
     const key = this.#active[slice];
     const before = this.#contents[slice][key] ?? EMPTY;
     // Removing what is not there must not leave a step that undoes nothing.
-    if (before.length === next.length && before.every((item, i) => item === next[i])) return;
+    if (same(before, next)) return;
     const edit = { slice, key, before, after: next };
     this.#write(slice, key, next);
     if (this.#open) {

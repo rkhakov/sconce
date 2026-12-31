@@ -394,8 +394,8 @@ ${PARTS} :focus-visible, .svechka-dialog:focus-visible {
   -webkit-user-select: none;
   container: svechka-legend / inline-size;
 }
-/* Rows that do not fit wrap into a column out of sight. */
-.svechka-legend-pane { position: absolute; left: 6px; right: 6px; display: flex; flex-flow: column wrap; align-content: flex-start; column-gap: 100cqw; padding-top: 5px; overflow: hidden; }
+/* Rows that do not fit wrap into a column out of sight. Tab must not scroll to them. */
+.svechka-legend-pane { position: absolute; left: 6px; right: 6px; display: flex; flex-flow: column wrap; align-content: flex-start; column-gap: 100cqw; padding-top: 5px; overflow: clip; }
 .svechka-legend-row { display: flex; flex: none; align-items: center; width: fit-content; max-width: 100%; height: 20px; }
 .svechka-legend-title, .svechka-legend-values {
   display: flex;

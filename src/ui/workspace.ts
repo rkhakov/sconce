@@ -1,4 +1,5 @@
 import type { Chart } from "../chart/chart";
+import { shortcutKey } from "../keys";
 import { ChartLayout } from "../layout/layout";
 import { adoptStyles } from "../styles";
 import { el, focusChart, perFrame } from "./dom";
@@ -16,13 +17,13 @@ const handleKey = (event: KeyboardEvent, chart: Chart): void => {
   const { drawings, history } = chart;
   const target = event.target as Element;
   if (event.defaultPrevented || !target.matches(".svechka-button")) return;
-  if (target.closest("dialog, [popover]")) return;
+  if (target.closest(".svechka-dialog, .svechka-panel")) return;
   const command = event.ctrlKey || event.metaKey;
-  const key = event.key.toLowerCase();
+  const key = shortcutKey(event);
   if (command && key === "z" && !event.shiftKey) history.undo();
   else if (command && (key === "z" || key === "y")) history.redo();
   else if (key === "escape" && drawings.tool) drawings.setTool(null);
-  else if (key === "escape") drawings.select(null);
+  else if (key === "escape" && drawings.selected) drawings.select(null);
   else if ((key === "delete" || key === "backspace") && drawings.selected) {
     if (!drawings.get(drawings.selected)?.locked) drawings.remove(drawings.selected);
   } else return;
@@ -48,7 +49,7 @@ export class Workspace {
     container.append(this.element);
     adoptStyles(this.element, UI_STYLES);
 
-    let layout: ChartLayout;
+    let layout: ChartLayout | undefined;
     try {
       layout = new ChartLayout(stage, {
         ...options,
@@ -58,8 +59,10 @@ export class Workspace {
             attachDrawingToolbar(chart, t),
             attachTextEditor(chart, t),
             // A tool is in hand on every chart. Once one has used it, the others put it down.
+            // There is no layout yet when `onChart` selects something in the first charts.
             chart.on("selectionChange", ({ tool }) => {
-              if (tool === null) for (const { drawings } of layout.charts) drawings.setTool(null);
+              if (tool === null)
+                for (const { drawings } of layout?.charts ?? []) drawings.setTool(null);
             }),
             onChart?.(chart),
           ];

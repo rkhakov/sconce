@@ -1,4 +1,4 @@
-import { drawingRegistry } from "../drawings/manager";
+import { drawingRegistry, type DrawingManager } from "../drawings/manager";
 import type { DrawingDefinition } from "../drawings/types";
 import type { ChartLayout } from "../layout/layout";
 import type { MagnetMode } from "../types";
@@ -9,15 +9,9 @@ import { attachMenu } from "./panel";
 
 /** The drawing tools. They work in whichever chart is clicked next. */
 export const createDrawingBar = (layout: ChartLayout, t: Translate) => {
-  // Set here for every chart of the layout, also for those that are added later.
-  let magnet: MagnetMode = "off";
-  let keep = false;
-  const applyModes = () => {
-    for (const { drawings } of layout.charts) {
-      drawings.magnet = magnet;
-      drawings.keepTool = keep;
-      drawings.setTool(layout.active.drawings.tool);
-    }
+  const setModes = (modes: Partial<Pick<DrawingManager, "magnet" | "keepTool">>) => {
+    for (const { drawings } of layout.charts) Object.assign(drawings, modes);
+    refresh();
   };
   const pickTool = (type: string | null) => {
     for (const { drawings } of layout.charts) drawings.setTool(type);
@@ -50,23 +44,15 @@ export const createDrawingBar = (layout: ChartLayout, t: Translate) => {
       heading: t("Snap to bar prices"),
       items: (["off", "weak", "strong"] as const).map((mode) => ({
         label: magnetNames()[mode],
-        checked: magnet === mode,
-        run: () => {
-          magnet = mode;
-          applyModes();
-          refresh();
-        },
+        checked: layout.active.drawings.magnet === mode,
+        run: () => setModes({ magnet: mode }),
       })),
     },
   ]);
   const keepButton = button({
     label: t("Keep drawing"),
     icon: ICONS.keep,
-    click: () => {
-      keep = !keep;
-      applyModes();
-      refresh();
-    },
+    click: () => setModes({ keepTool: !layout.active.drawings.keepTool }),
   });
   const lock = button({
     label: t("Lock all drawings"),
@@ -114,12 +100,12 @@ export const createDrawingBar = (layout: ChartLayout, t: Translate) => {
       tools = new Map(definitions.map((definition) => [definition, toolButton(definition)]));
       toolbox.replaceChildren(...tools.values());
     }
-    const { list, tool } = layout.active.drawings;
+    const { list, tool, magnet, keepTool } = layout.active.drawings;
     setPressed(pointer, tool === null);
     for (const [{ type }, item] of tools) setPressed(item, type === tool);
     magnetButton.toggleAttribute("data-on", magnet !== "off");
     setLabel(magnetButton, t("Magnet: {mode}", { mode: magnetNames()[magnet] }));
-    setPressed(keepButton, keep);
+    setPressed(keepButton, keepTool);
     const locked = list.length > 0 && list.every((drawing) => drawing.locked);
     const hidden = list.some((drawing) => drawing.hidden);
     setPressed(lock, locked);
@@ -130,7 +116,12 @@ export const createDrawingBar = (layout: ChartLayout, t: Translate) => {
     setIcon(hide, hidden ? ICONS.eyeOff : ICONS.eye);
     for (const item of [lock, hide, remove]) setDisabled(item, !list.length, layout.active);
   };
-  layout.on("chartsChange", applyModes);
+  layout.on("chartsChange", ([first]) => {
+    // The first chart was there before the grid changed. The active one may be new.
+    const { magnet, keepTool } = first!.drawings;
+    setModes({ magnet, keepTool });
+    pickTool(layout.active.drawings.tool);
+  });
   // Registering a tool tells nobody.
   element.addEventListener("pointerenter", refresh);
   return { element, refresh };

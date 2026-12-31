@@ -57,6 +57,11 @@ describe("finding bars by time", () => {
     expect(timeOfIndex(sessions, "1h", 12, "UTC")).toBe(START + DAY + 7 * HOUR);
   });
 
+  it("knows no time at any position without a bar", () => {
+    expect(timeOfIndex([], "1h", 3, "UTC")).toBeNaN();
+    expect(timeOfAnchor([], "1h", -3, "UTC")).toBeNaN();
+  });
+
   it("goes from a position to a time and back, also across gaps and past the ends", () => {
     for (const logical of [-7.25, -0.5, 0, 0.5, 4.5, 4.99, 5, 9, 9.75, 31.5])
       expect(

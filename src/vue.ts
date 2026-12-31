@@ -5,6 +5,7 @@ import {
   onBeforeUnmount,
   onMounted,
   shallowRef,
+  toRaw,
   watch,
   type PropType,
 } from "vue";
@@ -34,6 +35,15 @@ const declareProps = <O extends object>(types: Record<keyof O, BooleanConstructo
   Object.fromEntries(
     Object.entries(types).map(([name, type]) => [name, { type, default: undefined }]),
   ) as { [K in keyof O]-?: { type: PropType<O[K]>; default: undefined } };
+
+/**
+ * With the feed itself instead of the proxy that a reactive object puts around it, which could not
+ * reach the private fields of a class.
+ */
+const copyOptions = (options: ChartOptions): ChartOptions => ({
+  ...copyChartOptions(options),
+  feed: toRaw(options.feed),
+});
 
 /**
  * A chart without toolbars that fills its `<div>`, so give it a height. Emits `ready` with the
@@ -80,15 +90,20 @@ export const Chart = /* @__PURE__ */ defineComponent({
     const chart = shallowRef<ChartInstance>();
     onMounted(() => {
       // Raw, because a reactive proxy around the instance could not reach its private fields.
-      const created = markRaw(new ChartInstance(container.value!, copyChartOptions(props)));
+      let applied = copyOptions(props);
+      const created = markRaw(new ChartInstance(container.value!, applied));
       chart.value = created;
       for (const event of CHART_EVENTS)
         created.on(event, (payload) =>
           (emit as (name: string, value: unknown) => void)(event, payload),
         );
       watch(
-        () => copyChartOptions(props),
-        (next, previous) => updateChart(created, previous, next),
+        () => copyOptions(props),
+        (next) => {
+          // `watch` would call options that the chart refused the previous ones.
+          updateChart(created, applied, next);
+          applied = next;
+        },
       );
       onBeforeUnmount(() => created.destroy());
       emit("ready", created);
@@ -129,15 +144,22 @@ export const Workspace = /* @__PURE__ */ defineComponent({
     const workspace = shallowRef<WorkspaceInstance>();
     const options = (): WorkspaceOptions => ({
       ...copyWorkspaceOptions(props),
-      onChart: (chart) => props.onChart?.(markRaw(chart)),
+      ...(props.chart && { chart: copyOptions(props.chart) }),
+      onChart: (chart) => {
+        markRaw(chart);
+        return props.onChart?.(chart);
+      },
     });
     onMounted(() => {
-      const mounted = mountWorkspace(container.value!, options(), (created) => {
+      const first = options();
+      const mounted = mountWorkspace(container.value!, first, (created) => {
         workspace.value = markRaw(created);
+        markRaw(created.layout);
         emit("ready", created);
       });
       watch(options, (next) => mounted.update(next));
       onBeforeUnmount(() => mounted.destroy());
+      mounted.update(first);
     });
     return { container, workspace };
   },

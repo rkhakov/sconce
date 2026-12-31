@@ -63,7 +63,7 @@ layout.on("activeChange", (chart) => console.log(chart.symbol));
 
 - `crosshair` shows the crosshair at the same time in every chart. Charts of the same symbol also share its price.
 - `time` moves the charts together. Charts with the same timeframe show the same range. The others keep their zoom and end at the same time, or at their newest bar if that comes first.
-- `symbol` and `timeframe` give every chart the symbol or timeframe that one of them changes to.
+- `symbol` and `timeframe` give every chart the symbol or timeframe that one of them changes to. Charts that come back into the grid get those of the active chart.
 
 A minute chart does not follow a weekly chart without end. If the time is more than 10,000 bars before the first loaded bar, the minute chart stays where it is.
 

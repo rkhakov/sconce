@@ -38,7 +38,11 @@ chartType.onchange = () => chart.setOptions({ chartType: chartType.value });
 
 const tool = select("Drawing tool", [
   ["", "No tool"],
-  ...drawingRegistry.list().map(({ type, name }) => [type, name] as const),
+  // The field to type a text on the chart is a part of `Workspace`.
+  ...drawingRegistry
+    .list()
+    .filter(({ type }) => type !== "text")
+    .map(({ type, name }) => [type, name] as const),
 ]);
 tool.onchange = () => chart.drawings.setTool(tool.value || null);
 

@@ -50,9 +50,11 @@ Two details matter here:
 - **A failed `load` must throw.** `persist` then reports the error and does not save anything, so a chart that never saw the user's work cannot replace it. Return `null` only when you know that nothing is stored.
 - **`keepalive`.** It lets the last request finish after the user closes the page. Browsers refuse such requests above 64 KB. A state with a few hundred drawings can reach that size, so leave `keepalive` out if your users draw that much.
 
-`persist` waits for one save to finish before it starts the next. The only exception is the save when the user leaves the page, which cannot wait.
+`persist` waits for one save to finish before it starts the next. The only exception is the save when the user leaves the page, which cannot wait. Two charts do not wait for each other. If one chart closes and another opens with the same state, let `load` wait for the last `save`, as the store in the [integration guide](integration.md#save-the-users-work) does.
 
 A stored state that loads but is not valid is reported and then replaced by the next save.
+
+Each chart saves its whole state, and the last save wins. When the same page is open in two tabs, an edit in one tab therefore removes what the user has drawn in the other one since. `localStorageStore` does not prevent that. If your users work in several tabs, merge the drawings on your server.
 
 ## Export and import
 

@@ -130,6 +130,19 @@ describe("keeping a chart in storage", () => {
     expect(store.save.mock.calls).toEqual([["a"], ["c"]]);
   });
 
+  it("waits for a slow save also when the page was left and came back meanwhile", async () => {
+    const target = createTarget();
+    const store = createStore(null);
+    store.save.mockImplementationOnce(() => new Promise<void>(() => {}));
+    await persist(target, store);
+    target.setState("a");
+    vi.runAllTimers();
+    dispatchEvent(new Event("pagehide"));
+    target.setState("b");
+    vi.runAllTimers();
+    expect(store.save.mock.calls).toEqual([["a"]]);
+  });
+
   it("does not wait for a slow save when the page is left", async () => {
     const target = createTarget();
     const store = createStore(null);

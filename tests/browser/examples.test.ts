@@ -23,7 +23,7 @@ beforeAll(async () => {
   });
   await server.listen();
   browser = await chromium.launch({ channel: "chrome" });
-}, 60_000);
+});
 
 afterAll(async () => {
   await browser?.close();

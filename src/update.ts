@@ -11,8 +11,11 @@ const isPlain = (value: unknown): value is object =>
 const same = (a: unknown, b: unknown): boolean => {
   if (Object.is(a, b)) return true;
   if (!isPlain(a) || !isPlain(b)) return false;
-  const [left, right] = [Object.entries(a).flat(), Object.entries(b).flat()];
-  return left.length === right.length && left.every((entry, i) => Object.is(entry, right[i]));
+  // By key: a saved state has its colors in another order than the host.
+  const [left, right] = [Object.entries(a), new Map<string, unknown>(Object.entries(b))];
+  return (
+    left.length === right.size && left.every(([key, entry]) => Object.is(entry, right.get(key)))
+  );
 };
 
 /**
@@ -126,45 +129,58 @@ export interface MountedWorkspace {
   destroy(): LayoutState;
 }
 
-/** `onReady` gets the workspace, and again each time `update` had to build a new one. */
+/**
+ * `onReady` gets the workspace at the end of the first `update`, and again each time `update` had to
+ * build a new one. So a component that comes back can open with its old options and their state, and
+ * the workspace that the host gets follows the new ones already.
+ */
 export const mountWorkspace = (
   container: HTMLElement,
   first: WorkspaceOptions,
   onReady: (workspace: Workspace) => void,
 ): MountedWorkspace => {
+  /** What the charts have. */
   let options = first;
-  const open = (): Workspace => {
-    const { chart: initial = {}, onChart } = options;
-    const workspace = new Workspace(container, {
-      ...options,
+  /** The one that `onReady` got. */
+  let known: Workspace | null = null;
+  const open = (start: WorkspaceOptions): Workspace => {
+    const { chart: initial = {}, onChart } = start;
+    return new Workspace(container, {
+      ...start,
       onChart: (chart) => {
         // The layout gives a chart that is added later the options of the start. Its market comes
-        // from the active chart.
+        // from the active chart. One that comes back with a state keeps what its user chose.
         const { symbol, timeframe } = initial;
-        updateChart(chart, initial, { ...options.chart, symbol, timeframe });
+        const defaults = defaultSettings();
+        const chosen = (["chartType", "scaleMode", "colors"] as const)
+          .filter((key) => !same(chart.settings[key], initial[key] ?? defaults[key]))
+          .map((key) => [key, initial[key]]);
+        updateChart(chart, initial, {
+          ...options.chart,
+          symbol,
+          timeframe,
+          ...Object.fromEntries(chosen),
+        });
         return onChart?.(chart);
       },
     });
-    onReady(workspace);
-    return workspace;
   };
   const close = (): LayoutState => {
     const state = workspace.layout.getState();
     workspace.destroy();
     return state;
   };
-  let workspace = open();
+  let workspace = open(first);
   return {
     update(next) {
-      const previous = options;
-      if (FIXED.some((key) => !same(previous[key], next[key]))) {
-        options = { ...next, chart: previous.chart, state: close() };
-        workspace = open();
-      }
-      options = next;
-      if (next.layout && next.layout !== previous.layout) workspace.layout.setLayout(next.layout);
+      const outdated = FIXED.some((key) => !same(options[key], next[key]));
+      if (next.layout && next.layout !== options.layout) workspace.layout.setLayout(next.layout);
       for (const chart of workspace.layout.charts)
-        updateChart(chart, previous.chart ?? {}, next.chart ?? {});
+        updateChart(chart, options.chart ?? {}, next.chart ?? {});
+      // Not earlier: when the charts refuse an option, the next update brings the others again.
+      options = next;
+      if (outdated) workspace = open({ ...next, state: close() });
+      if (workspace !== known) onReady((known = workspace));
     },
     destroy: close,
   };

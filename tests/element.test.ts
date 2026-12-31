@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { LayoutState } from "../src";
 import { SvechkaChartElement } from "../src/element";
 import { useDom } from "./dom";
 import { makeBars, ManualFeed, settled } from "./helpers";
@@ -142,11 +143,38 @@ describe("<svechka-chart>", () => {
     expect(activeChart(element).timeframe).toBe("4h");
   });
 
-  it("keeps what it shows when its state is set to null", () => {
+  it("keeps what it shows when its state is set to null, also while it is away", async () => {
     const element = add(`<svechka-chart symbol="BTC"></svechka-chart>`);
     activeChart(element).setMarket({ symbol: "ETH" });
     element.state = null;
     expect(activeChart(element).symbol).toBe("ETH");
+    element.remove();
+    await settled();
+    element.state = null;
+    document.body.append(element);
+    expect(activeChart(element).symbol).toBe("ETH");
+  });
+
+  const wrong = { version: 2 } as unknown as LayoutState;
+
+  it("refuses a wrong state where it is set and shows the chart without it", () => {
+    const element = document.createElement("svechka-chart");
+    element.setAttribute("symbol", "BTC");
+    expect(() => (element.state = wrong)).toThrow("state.version");
+    document.body.append(element);
+    expect(activeChart(element).symbol).toBe("BTC");
+  });
+
+  it("reports a wrong state that was set before the element was defined", () => {
+    const element = document.createElement("svechka-late") as SvechkaChartElement;
+    element.setAttribute("symbol", "BTC");
+    element.state = wrong;
+    document.body.append(element);
+    const report = vi.fn((event: Event) => event.preventDefault());
+    window.addEventListener("error", report, { once: true });
+    customElements.define("svechka-late", class extends SvechkaChartElement {});
+    expect(report).toHaveBeenCalledOnce();
+    expect(activeChart(element).symbol).toBe("BTC");
   });
 
   it.each([

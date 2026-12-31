@@ -10,8 +10,11 @@ const log = (text: string) => (byId("log").textContent = text);
 /** Stands in for your API. It forgets everything when the page is closed. */
 let saved = "null";
 const wait = () => new Promise((resolve) => setTimeout(resolve, 600));
+/** The last save. A workspace that opens while another one still saves has to wait for it. */
+let saving: Promise<unknown> = Promise.resolve();
 const server: StateStore<unknown> = {
   async load() {
+    await saving;
     log("GET /charts/42 …");
     await wait();
     log(saved === "null" ? "GET /charts/42: nothing saved yet" : "GET /charts/42: restored");
@@ -19,7 +22,7 @@ const server: StateStore<unknown> = {
   },
   async save(state) {
     log("PUT /charts/42 …");
-    await wait();
+    await (saving = wait());
     saved = JSON.stringify(state);
     log(`PUT /charts/42: ${saved.length} bytes saved`);
   },

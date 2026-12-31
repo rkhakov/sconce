@@ -1,5 +1,6 @@
 import type { ChartTypeDefinition } from "../chart-types/types";
 import { drawingHandles, drawingShapes } from "../drawings/geometry";
+import { drawingRegistry } from "../drawings/manager";
 import type { Drawing, PaneView } from "../drawings/types";
 import type { FieldValues, Fields } from "../fields";
 import { levelValue, plotValue, type ComputedIndicator } from "../indicators/manager";
@@ -13,10 +14,10 @@ import {
   type PlotView,
 } from "../paint/plots";
 import { paintShape, type Shape } from "../paint/shapes";
-import type { Bar } from "../types";
-import { formatCrosshairTime } from "../view/format";
+import type { Bar, Point } from "../types";
+import { formatCrosshairTime, formatPrice } from "../view/format";
 import { PriceScale } from "../view/price-scale";
-import { resolveColor } from "../view/theme";
+import { resolveColor, type Theme } from "../view/theme";
 import { selectTicks, tickLabel, tickWeight } from "../view/time-ticks";
 import { SEPARATOR, TIME_AXIS_HEIGHT, type ChartView, type Pane } from "./view";
 
@@ -25,9 +26,23 @@ export type Overlay = (view: PaneView) => readonly Shape[];
 
 export interface CrosshairState {
   index: number;
-  /** Null when only the time is known, as with a crosshair synchronized from another chart. */
-  at: { pane: string; y: number } | null;
+  /**
+   * The pointer keeps its place while the scale moves, a price on the main pane does not. Null when
+   * only the time is known, as with a crosshair synchronized from another chart.
+   */
+  at: { pane: string; y: number } | { price: number } | null;
 }
+
+/** The crosshair's horizontal line on the scale as it is now. It may be out of view. */
+export const crosshairLine = (
+  view: ChartView,
+  { at }: CrosshairState,
+): { pane: Pane; y: number; price: number } | null => {
+  if (!at) return null;
+  if ("price" in at) return { pane: view.main, y: view.main.scale.y(at.price), price: at.price };
+  const pane = view.pane(at.pane);
+  return pane ? { pane, y: at.y, price: pane.scale.priceAt(at.y) } : null;
+};
 
 /** Everything one frame shows. */
 export interface Scene {
@@ -89,9 +104,9 @@ export const autoscale = (scene: Scene): void => {
   const { bars } = view;
   const { from, to } = view.time.visible();
   const { scale } = view.main;
+  // A change from a price of 0 has no size.
+  if (from <= to) scale.rebase(scene.traded[from]!.close || 1);
   if (scale.auto && from <= to) {
-    // A change from a price of 0 has no size.
-    scale.base = scene.traded[from]!.close || 1;
     const above = scale.mode === "log" ? 0 : -Infinity;
     const extent = { low: Infinity, high: -Infinity, above };
     for (let i = from; i <= to; i += 1) {
@@ -131,12 +146,13 @@ export const autoscale = (scene: Scene): void => {
 };
 
 /** What the price axis prints at `price`: the price, or its change in the relative modes. */
-const axisText = (pane: Pane, price: number): string =>
-  unitText(pane, pane.scale.toUnit(price), price);
+const axisText = (view: ChartView, pane: Pane, price: number): string =>
+  unitText(view, pane, pane.scale.toUnit(price), price);
 
-const unitText = (pane: Pane, unit: number, price: number): string => {
-  if (pane.scale.mode === "percent") return `${unit > 0 ? "+" : ""}${unit.toFixed(2)}%`;
-  return pane.scale.mode === "indexed" ? unit.toFixed(2) : pane.format(price);
+const unitText = ({ locale }: ChartView, pane: Pane, unit: number, price: number): string => {
+  const { mode } = pane.scale;
+  if (mode === "percent") return `${unit > 0 ? "+" : ""}${formatPrice(unit, 2, locale)}%`;
+  return mode === "indexed" ? formatPrice(unit, 2, locale) : pane.format(price);
 };
 
 const inPane = (
@@ -215,6 +231,11 @@ const floorScale = (scene: Scene, indicator: ComputedIndicator, share: number): 
   return scale;
 };
 
+/** A miter limit that nobody uses. It marks the canvas state in which a chart type began to paint. */
+const MARK = 1234.5;
+/** More than one canvas state for every bar that fits on a screen. */
+const MOST_OPEN = 10_000;
+
 const paintMain = (canvas: CanvasRenderingContext2D, scene: Scene): void => {
   const { view, chartType } = scene;
   const last = scene.traded.at(-1);
@@ -228,7 +249,10 @@ const paintMain = (canvas: CanvasRenderingContext2D, scene: Scene): void => {
         indicator,
         floorScale(scene, indicator, indicator.definition.ownScale!),
       );
+  const { miterLimit } = canvas;
+  canvas.miterLimit = MARK;
   canvas.save();
+  canvas.miterLimit = miterLimit;
   scene.attempt(chartType, () =>
     chartType.paint({
       canvas,
@@ -244,7 +268,9 @@ const paintMain = (canvas: CanvasRenderingContext2D, scene: Scene): void => {
       y: (price) => main.scale.y(price),
     }),
   );
-  canvas.restore();
+  // One that throws may leave states of its own open. Their clip would hide the axes and the panes.
+  for (let i = 0; i < MOST_OPEN && canvas.miterLimit !== MARK; i += 1) canvas.restore();
+  canvas.miterLimit = miterLimit;
   for (const indicator of visible)
     if (!hasOwnScale(indicator)) paintIndicator(canvas, scene, indicator, main.scale);
   if (scene.lastPriceLine && last) {
@@ -311,7 +337,7 @@ const paneTags = (scene: Scene, pane: Pane): Tag[] => {
   const { theme } = view;
   if (pane.id === "main" && last) {
     const color = last.close >= last.open ? theme.up : theme.down;
-    return [{ y: pane.scale.y(last.close), text: axisText(pane, last.close), color }];
+    return [{ y: pane.scale.y(last.close), text: axisText(view, pane, last.close), color }];
   }
   const indicator = scene.indicators.find((item) => item.state.id === pane.id);
   if (!indicator?.state.visible) return [];
@@ -356,10 +382,10 @@ export const paintBase = (canvas: CanvasRenderingContext2D, scene: Scene): numbe
     const ticks = pane.scale.ticks(pane.id === "main" ? PRICE_GAP : 28, pane.minMove);
     return ticks.map((tick) => ({
       y: tick.y,
-      text: unitText(pane, tick.value, tick.value),
+      text: unitText(view, pane, tick.value, tick.value),
     }));
   });
-  let widest = last ? canvas.measureText(axisText(view.main, last.close)).width : 0;
+  let widest = last ? canvas.measureText(axisText(view, view.main, last.close)).width : 0;
   for (const ticks of horizontal)
     for (const { text } of ticks) widest = Math.max(widest, canvas.measureText(text).width);
 
@@ -414,28 +440,33 @@ export const paintBase = (canvas: CanvasRenderingContext2D, scene: Scene): numbe
 
   canvas.save();
   canvas.beginPath();
-  canvas.rect(0, plotHeight, time.width, TIME_AXIS_HEIGHT);
+  canvas.rect(0, plotHeight, view.width, TIME_AXIS_HEIGHT);
   canvas.clip();
   canvas.textAlign = "center";
+  canvas.fillStyle = theme.muted;
   for (const { index, weight } of vertical) {
-    canvas.fillStyle = theme.muted;
-    canvas.fillText(
-      tickLabel(view.timeAt(index), weight, view.timeframe, timezone, locale),
-      time.x(index),
-      plotHeight + TIME_AXIS_HEIGHT / 2 + 1,
-    );
+    const text = tickLabel(view.timeAt(index), weight, view.timeframe, timezone, locale);
+    const x = time.x(index);
+    // It may reach below the price axis. The rest of one that the left edge cuts would mislead.
+    if (x >= canvas.measureText(text).width / 2)
+      canvas.fillText(text, x, plotHeight + TIME_AXIS_HEIGHT / 2 + 1);
   }
   canvas.restore();
   return Math.ceil(widest) + 16;
 };
 
-const paintHandles = (canvas: CanvasRenderingContext2D, view: PaneView, drawing: Drawing): void => {
-  canvas.strokeStyle = view.theme.accent;
-  canvas.fillStyle = view.theme.background;
-  canvas.lineWidth = drawing.locked ? 1 : 2;
-  for (const { x, y } of drawingHandles(drawing, view)) {
+const paintHandles = (
+  canvas: CanvasRenderingContext2D,
+  theme: Theme,
+  handles: readonly Point[],
+  locked: boolean,
+): void => {
+  canvas.strokeStyle = theme.accent;
+  canvas.fillStyle = theme.background;
+  canvas.lineWidth = locked ? 1 : 2;
+  for (const { x, y } of handles) {
     canvas.beginPath();
-    canvas.arc(x, y, drawing.locked ? 3 : 4.5, 0, Math.PI * 2);
+    canvas.arc(x, y, locked ? 3 : 4.5, 0, Math.PI * 2);
     canvas.fill();
     canvas.stroke();
   }
@@ -455,20 +486,24 @@ export const paintTop = (canvas: CanvasRenderingContext2D, scene: Scene): void =
     if (!own.length) continue;
     const paneView = view.drawingView(pane);
     inPane(canvas, view, pane, () => {
+      const active: { handles: readonly Point[]; locked: boolean }[] = [];
       for (const drawing of own)
-        scene.attempt(drawing, () => {
+        // The preview is a new object on every frame, so its tool answers for it.
+        scene.attempt(drawing === preview ? drawingRegistry.get(drawing.type)! : drawing, () => {
           for (const shape of drawingShapes(drawing, paneView)) paintShape(canvas, shape, theme);
+          if (drawing === preview || drawing.id === scene.selected || drawing.id === scene.hovered)
+            active.push({ handles: drawingHandles(drawing, paneView), locked: drawing.locked });
         });
-      for (const drawing of own)
-        if (drawing === preview || drawing.id === scene.selected || drawing.id === scene.hovered)
-          scene.attempt(drawing, () => paintHandles(canvas, paneView, drawing));
+      for (const { handles, locked } of active) paintHandles(canvas, theme, handles, locked);
     });
   }
 
   if (!crosshair) return;
   const line = sharpLine(scene.pixelRatio);
   const x = line.center(time.x(crosshair.index));
-  const pane = crosshair.at && view.pane(crosshair.at.pane);
+  const across = crosshairLine(view, crosshair);
+  // A price out of view would put the line on another pane.
+  const level = across && across.y >= 0 && across.y <= across.pane.height ? across : null;
   canvas.save();
   canvas.beginPath();
   canvas.rect(0, 0, time.width, plotHeight);
@@ -476,8 +511,8 @@ export const paintTop = (canvas: CanvasRenderingContext2D, scene: Scene): void =
   canvas.beginPath();
   canvas.moveTo(x, 0);
   canvas.lineTo(x, plotHeight);
-  if (pane) {
-    const y = line.center(pane.top + crosshair.at!.y);
+  if (level) {
+    const y = line.center(level.pane.top + level.y);
     canvas.moveTo(0, y);
     canvas.lineTo(time.width, y);
   }
@@ -488,16 +523,9 @@ export const paintTop = (canvas: CanvasRenderingContext2D, scene: Scene): void =
   canvas.restore();
 
   setAxisFont(canvas, view);
-  if (pane) {
-    const { y } = crosshair.at!;
-    paintTag(
-      canvas,
-      view,
-      pane.top + y,
-      axisText(pane, pane.scale.priceAt(y)),
-      theme.label,
-      theme.labelText,
-    );
+  if (level) {
+    const { pane, y, price } = level;
+    paintTag(canvas, view, pane.top + y, axisText(view, pane, price), theme.label, theme.labelText);
   }
   const text = formatCrosshairTime(
     view.timeAt(crosshair.index),

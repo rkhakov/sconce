@@ -1,6 +1,7 @@
 import { hitDrawings, moveHandle } from "../drawings/geometry";
 import { createDrawing, drawingRegistry, type DrawingManager } from "../drawings/manager";
 import type { Drawing } from "../drawings/types";
+import { shortcutKey } from "../keys";
 import { hitMarkers, type Marker } from "../paint/markers";
 import { distance } from "../paint/shapes";
 import type { ChartDocument } from "../state/document";
@@ -40,23 +41,37 @@ type Gesture =
   | { kind: "scalePrice"; pane: Pane; last: number }
   | { kind: "scaleTime"; last: number }
   | { kind: "resizePanes"; above: Pane; below: Pane; from: number }
-  | { kind: "drawing"; origin: Drawing; handle: number | null; from: Point; moved: boolean }
+  | {
+      kind: "drawing";
+      origin: Drawing;
+      handle: number | null;
+      from: Point;
+      pane: Pane;
+      moved: boolean;
+    }
   /** A finger held still shows the crosshair and moves it instead of the chart. */
   | { kind: "track" };
 
-/** A drawing that still needs points. `press` is where the current press began. */
+/** A drawing that still needs points. */
 interface Placement {
   type: string;
   pane: string;
   placed: readonly Anchor[];
   cursor: Anchor;
-  press: Point | null;
+  /** Where the current press began, and the placement to go back to when it does not count. */
+  press: { at: Point; before: Placement | null } | null;
 }
 
 const LONG_PRESS = 350;
 const WEAK_MAGNET = 14;
 
 const isTouch = (event: PointerEvent) => event.pointerType === "touch";
+
+const missingPoints = ({ type, placed }: Placement): number =>
+  drawingRegistry.get(type)!.points - placed.length;
+
+const samePoints = (a: readonly Anchor[], b: readonly Anchor[]): boolean =>
+  a.every(({ time, price }, i) => time === b[i]?.time && price === b[i].price);
 
 /** Turns pointer, wheel and keyboard input into calls on the chart. */
 export class Interaction {
@@ -66,6 +81,8 @@ export class Interaction {
   #gesture: Gesture = { kind: "idle" };
   #placement: Placement | null = null;
   #longPress = 0;
+  /** How often the button went down since a drawing was finished. */
+  #pressesSincePlaced = 0;
   hovered: string | null = null;
 
   constructor(host: InteractionHost) {
@@ -101,7 +118,8 @@ export class Interaction {
   get preview(): Drawing | null {
     const { tool } = this.#host.drawings;
     const placement = this.#placement;
-    if (!placement || placement.type !== tool || !placement.placed.length) return null;
+    if (!placement || placement.type !== tool) return null;
+    if (!placement.placed.length && !placement.press) return null;
     return this.#build(placement, "preview");
   }
 
@@ -116,19 +134,33 @@ export class Interaction {
     this.#placement = null;
   }
 
-  /** Ends the gesture as if it had not happened. A pan or a zoom stays. */
+  /**
+   * Ends a drag of a drawing where it began. Not with `cancel`: the step may hold more than the drag,
+   * such as a color that was just picked.
+   */
+  #putBack(origin: Drawing): void {
+    const { document } = this.#host;
+    document.drawings = document.drawings.map((one) => (one.id === origin.id ? origin : one));
+    document.commit();
+  }
+
+  /** Ends the gesture or the press as if it had not happened. A pan or a zoom stays. */
   #dropGesture(): void {
-    if (this.#gesture.kind === "drawing" && this.#gesture.moved) this.#host.document.cancel();
+    if (this.#gesture.kind === "drawing" && this.#gesture.moved)
+      this.#putBack(this.#gesture.origin);
     this.#gesture = { kind: "idle" };
+    if (!this.#placement?.press) return;
+    this.#placement = this.#placement.press.before;
+    this.#host.repaint();
   }
 
   #build(placement: Placement, id?: string): Drawing {
-    const missing = drawingRegistry.get(placement.type)!.points - placement.placed.length;
+    const missing = Array<Anchor>(missingPoints(placement)).fill(placement.cursor);
     return createDrawing({
       id,
       type: placement.type,
       pane: placement.pane,
-      points: [...placement.placed, ...Array<Anchor>(missing).fill(placement.cursor)],
+      points: [...placement.placed, ...missing],
     });
   }
 
@@ -137,13 +169,20 @@ export class Interaction {
     return { x: event.clientX - box.left, y: event.clientY - box.top };
   }
 
-  /** Bar and price under a pixel, snapped to the bar and, with the magnet, to its prices. */
-  #anchor(pane: Pane, point: Point, invertMagnet: boolean): Anchor {
+  /**
+   * Bar and price under the pointer, snapped to the bar and, with the magnet, to its prices. With
+   * Shift the line from `fixed` is kept straight instead: the magnet would bend it again.
+   */
+  #anchor(pane: Pane, pointer: Point, event: PointerEvent, fixed?: Anchor): Anchor {
     const { view, drawings } = this.#host;
+    const straight = event.shiftKey && fixed && this.#straighten(pane, fixed, pointer);
+    const point = straight || pointer;
     const index = view.indexAt(point.x);
     const time = view.anchorTime(index);
     const y = point.y - pane.top;
-    const magnet = invertMagnet ? (drawings.magnet === "off" ? "strong" : "off") : drawings.magnet;
+    const inverted = event.ctrlKey || event.metaKey;
+    const wanted = inverted ? (drawings.magnet === "off" ? "strong" : "off") : drawings.magnet;
+    const magnet = straight ? "off" : wanted;
     const bar = view.bars[index];
     if (magnet !== "off" && bar && pane.id === "main") {
       const [price] = [bar.open, bar.high, bar.low, bar.close].sort(
@@ -168,9 +207,9 @@ export class Interaction {
     const point = this.#point(event);
     const region = view.region(point);
     if (!region || !view.bars.length) return;
-    element.focus({ preventScroll: true });
     element.setPointerCapture(event.pointerId);
     this.#pointers.set(event.pointerId, point);
+    this.#pressesSincePlaced += 1;
 
     if (this.#pointers.size === 2) return this.#startPinch();
     if (this.#pointers.size > 2) return;
@@ -196,9 +235,11 @@ export class Interaction {
     const hit = this.#hit(point, pane, isTouch(event));
     if (hit) {
       drawings.select(hit.id);
-      const origin = drawings.get(hit.id)!;
-      if (!origin.locked) {
-        this.#gesture = { kind: "drawing", origin, handle: hit.handle, from: point, moved: false };
+      // Whoever hears of the selection may remove the drawing.
+      const origin = drawings.get(hit.id);
+      if (origin && !origin.locked) {
+        const { handle } = hit;
+        this.#gesture = { kind: "drawing", origin, handle, from: point, pane, moved: false };
         return;
       }
     }
@@ -213,15 +254,17 @@ export class Interaction {
   #move(event: PointerEvent): void {
     const { view, drawings } = this.#host;
     const point = this.#point(event);
+    // A Ctrl+click on a Mac opens the context menu, and the button is let go there.
+    if (this.#pointers.has(event.pointerId) && !event.buttons) this.#cancel(event);
     if (this.#pointers.has(event.pointerId)) this.#pointers.set(event.pointerId, point);
     const region = view.bars.length ? view.region(point) : null;
 
-    if (this.#placement && drawings.tool) {
+    const gesture = this.#gesture;
+    if (this.#placement && drawings.tool && gesture.kind === "idle") {
       this.#aim(point, event);
       this.#hover(point, view.pane(this.#placement.pane));
       return;
     }
-    const gesture = this.#gesture;
     switch (gesture.kind) {
       case "idle":
         if (isTouch(event)) return;
@@ -278,11 +321,13 @@ export class Interaction {
     this.#pointers.delete(event.pointerId);
     const placement = this.#placement;
     if (placement?.press) {
-      // Press, drag and release draws in one motion; press and release without moving waits for
-      // the next click.
-      const dragged = distance(placement.press, point) > (isTouch(event) ? 10 : 5);
+      const { at, before } = placement.press;
       this.#placement = { ...placement, press: null };
-      if (dragged) this.#place(point, event);
+      // Press, drag and release draws in one motion; a press that placed a point and is released
+      // without moving waits for the next click.
+      const waits = placement.placed.length > (before?.placed.length ?? 0);
+      const dragged = distance(at, point) > (isTouch(event) ? 10 : 5);
+      if (dragged || !waits) this.#place(point, event);
       return;
     }
     const gesture = this.#gesture;
@@ -294,15 +339,21 @@ export class Interaction {
       if (rest) this.#gesture = { kind: "pan", from: rest, last: rest, pane, moved: true };
       return;
     }
-    if (gesture.kind === "drawing" && gesture.moved) this.#host.document.commit();
-    if (gesture.kind === "pan" && !gesture.moved) this.#click(point, gesture.pane, event);
+    if (gesture.kind !== "pan" && gesture.kind !== "drawing") return;
+    if (!gesture.moved) this.#click(gesture.from, gesture.pane, event);
+    else if (gesture.kind === "drawing") {
+      const { document, drawings } = this.#host;
+      const { origin } = gesture;
+      // Dragged back to where it was, there is nothing to undo.
+      if (samePoints(origin.points, drawings.get(origin.id)?.points ?? [])) this.#putBack(origin);
+      else document.commit();
+    }
   }
 
   #cancel(event: PointerEvent): void {
     clearTimeout(this.#longPress);
     this.#pointers.delete(event.pointerId);
     this.#dropGesture();
-    if (this.#placement) this.#placement = { ...this.#placement, press: null };
   }
 
   #leave(event: PointerEvent): void {
@@ -321,12 +372,15 @@ export class Interaction {
       pane.id === "main" && hitMarkers(markers, view.paneView(pane), inside, tolerance);
     if (marker) this.#host.markerClicked(marker);
     if (isTouch(event)) this.#host.crosshairChanged(null);
-    this.#host.clicked(point, pane);
+    // Whoever hears of the marker may open another market.
+    if (view.bars.length) this.#host.clicked(point, pane);
   }
 
   #doubleClick(event: MouseEvent): void {
     const { view, drawings } = this.#host;
     if (drawings.tool || !view.bars.length) return;
+    // One of its two presses placed a drawing.
+    if (this.#pressesSincePlaced < 2) return;
     const point = this.#point(event);
     const region = view.region(point);
     if (region?.kind === "priceAxis") {
@@ -371,7 +425,7 @@ export class Interaction {
     if (event.target !== this.#host.element) return;
     const { drawings, document, view } = this.#host;
     const command = event.ctrlKey || event.metaKey;
-    const key = event.key.toLowerCase();
+    const key = shortcutKey(event);
     const zoom = (factor: number) => view.time.zoom(factor, view.time.width);
     // While a drawing is dragged only Escape counts: undo would pull it from under the pointer.
     if (this.#gesture.kind === "drawing" && key !== "escape") return;
@@ -392,16 +446,19 @@ export class Interaction {
       const { selected } = drawings;
       if (!selected || drawings.get(selected)?.locked) return;
       drawings.remove(selected);
-    } else if (key === "arrowleft") view.time.pan(view.time.barSpacing * (event.shiftKey ? 10 : 1));
-    else if (key === "arrowright") view.time.pan(-view.time.barSpacing * (event.shiftKey ? 10 : 1));
-    else if (key === "+" || key === "=" || key === "arrowup") zoom(1.15);
-    else if (key === "-" || key === "arrowdown") zoom(1 / 1.15);
-    else if (key === "home") view.time.right = view.time.width / view.time.barSpacing - 1;
-    else if (key === "end") view.time.scrollToEnd();
-    else return;
+    } else {
+      const step = view.time.barSpacing * (event.shiftKey ? 10 : 1);
+      if (key === "arrowleft") view.time.pan(step);
+      else if (key === "arrowright") view.time.pan(-step);
+      else if (key === "+" || key === "=" || key === "arrowup") zoom(1.15);
+      else if (key === "-" || key === "arrowdown") zoom(1 / 1.15);
+      else if (key === "home") view.time.right = view.time.width / view.time.barSpacing - 1;
+      else if (key === "end") view.time.scrollToEnd();
+      else return;
+      view.time.clamp();
+      this.#host.viewChanged();
+    }
     event.preventDefault();
-    view.time.clamp();
-    this.#host.viewChanged();
   }
 
   /** `to`, moved onto the nearest multiple of 45° seen from `anchor`. */
@@ -420,20 +477,22 @@ export class Interaction {
   // Placing a drawing
 
   #press(point: Point, pane: Pane, event: PointerEvent): void {
-    const { drawings } = this.#host;
+    const { drawings, view } = this.#host;
     const begun = this.#placement;
     // Undo can take away the indicator whose pane it began on.
-    if (begun && (begun.type !== drawings.tool || !this.#host.view.pane(begun.pane)))
-      this.#placement = null;
-    this.#placement ??= {
+    const before = begun?.type === drawings.tool && view.pane(begun.pane) ? begun : null;
+    const placement = before ?? {
       type: drawings.tool!,
       pane: pane.id,
       placed: [],
-      cursor: this.#anchor(pane, point, event.ctrlKey || event.metaKey),
+      cursor: this.#anchor(pane, point, event),
       press: null,
     };
-    this.#place(point, event);
-    if (this.#placement) this.#placement = { ...this.#placement, press: point };
+    this.#placement = placement;
+    // The last point waits for the release: until then a second finger can turn the press into a zoom.
+    if (missingPoints(placement) > 1) this.#place(point, event);
+    else this.#aim(point, event);
+    this.#placement = { ...this.#placement, press: { at: point, before } };
   }
 
   /** Moves the free end of the drawing under construction to the pointer. */
@@ -441,12 +500,8 @@ export class Interaction {
     const placement = this.#placement!;
     const pane = this.#host.view.pane(placement.pane);
     if (!pane) return;
-    const last = placement.placed.at(-1);
-    const to = event.shiftKey && last ? this.#straighten(pane, last, point) : point;
-    this.#placement = {
-      ...placement,
-      cursor: this.#anchor(pane, to, event.ctrlKey || event.metaKey),
-    };
+    const cursor = this.#anchor(pane, point, event, placement.placed.at(-1));
+    this.#placement = { ...placement, cursor };
     this.#host.repaint();
   }
 
@@ -455,11 +510,12 @@ export class Interaction {
     this.#aim(point, event);
     const placement = this.#placement!;
     const placed = [...placement.placed, placement.cursor];
-    if (placed.length < drawingRegistry.get(placement.type)!.points) {
+    if (missingPoints(placement) > 1) {
       this.#placement = { ...placement, placed };
       return;
     }
     this.#placement = null;
+    this.#pressesSincePlaced = 0;
     const drawing = this.#build({ ...placement, placed });
     document.drawings = [...document.drawings, drawing];
     if (!drawings.keepTool) {
@@ -482,10 +538,11 @@ export class Interaction {
     if (handle !== null) {
       // Straightened as seen from the other end, for tools whose handles are their two ends.
       const twoEnds = origin.points.length === 2 && !drawingRegistry.get(origin.type)?.moveHandle;
-      const fixed = event.shiftKey && twoEnds ? origin.points[1 - handle] : undefined;
-      const to = fixed ? this.#straighten(pane, fixed, point) : point;
-      const anchor = this.#anchor(pane, to, event.ctrlKey || event.metaKey);
-      drawings.update(origin.id, { points: moveHandle(origin, handle, anchor) });
+      const fixed = twoEnds ? origin.points[1 - handle] : undefined;
+      const to = this.#anchor(pane, point, event, fixed);
+      drawings.update(origin.id, {
+        points: moveHandle(origin, handle, to, view.drawingView(pane)),
+      });
       return;
     }
     const bars = Math.round((point.x - from.x) / view.time.barSpacing);
@@ -546,7 +603,6 @@ export class Interaction {
   #startPinch(): void {
     clearTimeout(this.#longPress);
     this.#dropGesture();
-    this.#placement = null;
     const [a, b] = [...this.#pointers.values()] as [Point, Point];
     this.#gesture = { kind: "pinch", distance: distance(a, b), center: (a.x + b.x) / 2 };
   }

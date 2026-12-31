@@ -17,7 +17,7 @@ chart.drawings.remove(id);
 
 `chart.drawings.setTool("trendLine")` puts a tool in the user's hand, and `setTool(null)` takes it away. After one drawing the tool is put down, unless `chart.drawings.keepTool` is `true`.
 
-`chart.drawings.magnet` snaps new anchors to the open, high, low, or close of a bar. `"weak"` does so within 14 pixels and `"strong"` always.
+`chart.drawings.magnet` snaps new anchors to the open, high, low, or close of a bar. `"weak"` does so within 14 pixels and `"strong"` always. In a `Workspace`, set `magnet` and `keepTool` in `onChart`. The drawing bar then shows them.
 
 These drawings belong to the user, who can move and delete them. To show something that the user should not change, use a [marker or an overlay](#markers-and-overlays).
 
@@ -57,7 +57,7 @@ The [README](../README.md#your-own-drawing-tool) has a complete one, and [exampl
 - `style` describes the settings, with the same fields as the parameters of an indicator.
 - `shapes` returns what to paint. It gets the anchors as time and price, the same anchors in pixels, the style, and a `view` that converts between the two.
 
-`shapes` runs with every frame and also while the user is still placing the drawing. Points that are not placed yet follow the pointer. If `shapes` throws, the chart emits `error` and skips the drawing.
+`shapes` runs with every frame and also while the user is still placing the drawing. Points that are not placed yet follow the pointer. If `shapes` throws, the chart emits `error` once and skips the drawing until it works again.
 
 The interface gives some style names a meaning. `color`, `width`, and `dash` get buttons in the small toolbar over a selected drawing. A text field with the name `text` is typed directly on the chart: after a double click, and with a tool of one point right after it is placed. A number from 0 to 1 is shown as a slider in percent.
 
@@ -73,7 +73,7 @@ The user selects a drawing by clicking on its shapes. Set `inert: true` on a sha
 
 ### Handles
 
-By default each anchor has a handle, and dragging it moves that anchor. `handles` and `moveHandle` change this. The following tool marks a period. Its handles sit in the middle of the pane and move only the time:
+By default each anchor has a handle, and dragging it moves that anchor. `handles` and `moveHandle` change this. `moveHandle` also gets the `view`, for a tool that keeps a distance in pixels. The following tool marks a period. Its handles sit in the middle of the pane and move only the time:
 
 ```ts
 import { defineDrawing, registerDrawing } from "svechka";

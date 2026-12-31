@@ -102,16 +102,27 @@ export const resolveColor = (theme: ThemeColors, color: string): string => {
 };
 
 const checked = new Map<string, boolean>();
+let tester: OffscreenCanvasRenderingContext2D | null = null;
 
 /**
- * Whether `resolveColor` can turn this into something the canvas accepts. Gradients throw on
- * anything else. Without a CSS engine every string passes.
+ * Whether `resolveColor` can turn this into something the canvas accepts. It refuses CSS that needs
+ * an element, such as `var()` and `light-dark()`: a fill then keeps the color before, and a gradient
+ * throws. Without a canvas to ask every string passes.
  */
 export const isColor = (color: string): boolean => {
   let valid = checked.get(color);
   if (valid === undefined) {
+    tester ??=
+      typeof OffscreenCanvas === "undefined" ? null : new OffscreenCanvas(1, 1).getContext("2d");
     const css = resolveColor(LIGHT, color);
-    valid = globalThis.CSS?.supports?.("color", css) ?? true;
+    // A color that is refused leaves the one before.
+    const [first, second] = ["#000000", "#ffffff"].map((before) => {
+      if (!tester) return;
+      tester.fillStyle = before;
+      tester.fillStyle = css;
+      return tester.fillStyle;
+    });
+    valid = first === second;
     checked.set(color, valid);
   }
   return valid;
@@ -120,6 +131,16 @@ export const isColor = (color: string): boolean => {
 /** CSS value of a token: what the page set, or the built-in color for the current scheme. */
 export const tokenValue = (token: keyof ThemeColors): string =>
   `var(--svechka-${token}, light-dark(${LIGHT[token]}, ${DARK[token]}))`;
+
+const PAGE_COLORS = Object.fromEntries(
+  THEME_TOKENS.map((token) => [token, tokenValue(token)]),
+) as Record<keyof ThemeColors, string>;
+
+/**
+ * CSS for one of a chart's own colors. A token means the color of the page there, so that `up` and
+ * `down` can change places. The chart's own variables would refer to each other in a circle.
+ */
+export const pageColor = (color: string): string => resolveColor(PAGE_COLORS, color);
 
 /** Private copies (`--_up`) that a chart's own `colors` can override without touching the page's. */
 export const themeVariables = THEME_TOKENS.map(

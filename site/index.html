@@ -22,9 +22,12 @@
     <link rel="icon" type="image/svg+xml" href="./mark.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Not for all media before it has loaded: the page must not wait for another server. -->
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400..700&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap"
+      media="print"
+      onload="this.media = 'all'"
     />
     <link rel="stylesheet" href="./style.css" />
   </head>
@@ -41,7 +44,7 @@
         <div>
           <p>
             Svechka draws candles, indicators, and drawing tools on a canvas. Your code brings the
-            prices. The name is Russian for “little candle”.
+            prices. The name is Russian for "little candle".
           </p>
           <div class="install">
             <code>npm install svechka</code>
@@ -181,8 +184,8 @@
 
       <section class="size">
         <div class="figures">
-          <p><strong>32 KB</strong>a chart, gzipped</p>
-          <p><strong>51 KB</strong>with toolbars and dialogs</p>
+          <p><strong>33 KB</strong>a chart, gzipped</p>
+          <p><strong>53 KB</strong>with toolbars and dialogs</p>
           <p><strong>0</strong>runtime dependencies</p>
         </div>
         <div class="limits">

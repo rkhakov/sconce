@@ -57,7 +57,6 @@ export const openSearch = ({ host, t, title, placeholder, delay, find }: SearchO
   };
 
   const show = (results: readonly SearchResult[]) => {
-    note.textContent = results.length ? "" : t("Nothing found");
     list.replaceChildren(
       ...results.map((result) => {
         const badge = el("span", { class: "svechka-result-badge" }, result.badge?.() ?? "");
@@ -81,7 +80,9 @@ export const openSearch = ({ host, t, title, placeholder, delay, find }: SearchO
       note.textContent = t("Loading…");
       try {
         const results = await find(query);
-        if (shown?.query === query) show(results);
+        if (shown?.query !== query) return;
+        show(results);
+        note.textContent = results.length || !query ? "" : t("Nothing found");
       } catch (error) {
         if (shown?.query !== query) return;
         show([]);
@@ -103,6 +104,8 @@ export const openSearch = ({ host, t, title, placeholder, delay, find }: SearchO
       list.querySelector("button")?.focus();
     } else if (event.key === "Enter") {
       event.preventDefault();
+      // The key that opened the dialog may still be down.
+      if (event.repeat) return;
       // Enter may come before the results for what was typed last, and by the time they are here
       // the user may have closed the dialog or typed on.
       const asked = search();

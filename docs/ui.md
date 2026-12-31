@@ -91,13 +91,13 @@ These work in every chart, with or without a `Workspace`.
 | Input                                | Effect                                                     |
 | ------------------------------------ | ---------------------------------------------------------- |
 | Drag the plot                        | Move in time, and in price once the price axis was dragged |
-| Wheel, or pinch                      | Zoom                                                       |
+| Wheel, or pinch                      | Zoom, also between the clicks that place a drawing         |
 | Drag the price axis or the time axis | Zoom that axis                                             |
 | Double-click the price axis          | Fit prices to the view again                               |
 | Double-click the time axis           | Reset the zoom and go to the newest bar                    |
 | Drag the line between two panes      | Change their heights                                       |
 | Press and hold with a finger         | Show the crosshair and move it                             |
-| Shift while drawing a line           | Keep it to steps of 45 degrees                             |
+| Shift while drawing a line           | Keep it to steps of 45 degrees, without the magnet         |
 | Ctrl or Cmd while drawing            | Switch the magnet on, or off if it is on                   |
 | Arrow left, arrow right              | Move by one bar, or by ten with Shift                      |
 | Arrow up, arrow down, `+`, `-`       | Zoom                                                       |
@@ -135,7 +135,9 @@ types.onchange = () => chart.setOptions({ chartType: types.value });
 
 const tools = document.createElement("select");
 tools.append(new Option("Pointer", ""));
-tools.append(...drawingRegistry.list().map(({ type, name }) => new Option(name, type)));
+// Typing on the chart is a part of `Workspace`.
+const drawn = drawingRegistry.list().filter(({ type }) => type !== "text");
+tools.append(...drawn.map(({ type, name }) => new Option(name, type)));
 tools.onchange = () => chart.drawings.setTool(tools.value || null);
 
 const undo = document.createElement("button");

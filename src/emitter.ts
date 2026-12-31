@@ -12,10 +12,13 @@ export class Emitter<Events> {
 
   emit<K extends keyof Events>(event: K, payload: Events[K]): void {
     const set = this.#listeners.get(event);
-    if (set) for (const listener of [...set]) (listener as (payload: Events[K]) => void)(payload);
+    if (!set) return;
+    for (const listener of [...set])
+      // One before it may have removed it.
+      if (set.has(listener)) (listener as (payload: Events[K]) => void)(payload);
   }
 
   clear(): void {
-    this.#listeners.clear();
+    for (const set of this.#listeners.values()) set.clear();
   }
 }

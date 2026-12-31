@@ -71,7 +71,7 @@ beforeAll(async () => {
   });
   await new Promise<void>((resolve) => server.listen(0, resolve));
   browser = await chromium.launch({ channel: "chrome" });
-}, 60_000);
+});
 
 afterAll(async () => {
   await browser?.close();
@@ -204,6 +204,12 @@ describe("On a server", () => {
       expect(Number(stdout)).toBeGreaterThan(0);
     },
   );
+
+  it("svechka/global can be imported and defines Svechka", async () => {
+    const script = `import("svechka/global").then(() => console.log(typeof Svechka.Chart))`;
+    const { stdout } = await run(process.execPath, ["-e", script], { cwd: root });
+    expect(stdout.trim()).toBe("function");
+  });
 
   it("the React components are marked as client code for the Next.js App Router", async () => {
     expect(await readFile(`${root}/dist/react.js`, "utf8")).toMatch(/^"use client";/);

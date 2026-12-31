@@ -1,4 +1,4 @@
-import { bucketStart, resample, stepTime, timeframeMs } from "../data/timeframe";
+import { bucketStart, parseTimeframe, resample, stepTime, timeframeMs } from "../data/timeframe";
 import {
   fieldDefaults,
   parseFieldValues,
@@ -13,7 +13,7 @@ import type { ChartDocument } from "../state/document";
 import type { IndicatorState } from "../state/types";
 import type { Bar, Timeframe } from "../types";
 import { builtinIndicators } from "./builtin";
-import type { IndicatorDefinition, Plot, PlotOutput } from "./types";
+import type { IndicatorDefinition, LinePlot, Plot, PlotOutput } from "./types";
 
 export const indicatorRegistry = createRegistry<IndicatorDefinition>(builtinIndicators);
 
@@ -57,21 +57,25 @@ export const levelValue = (params: FieldValues<Fields>, value: number | string):
 
 /**
  * Values computed on longer bars, laid over the chart's bars. Each chart bar gets the value of the
- * last long bar that had closed by then.
+ * last long bar that had closed by then. Plots are moved by whole long bars.
  */
 const computeOnTimeframe = (
   source: IndicatorSource,
   timeframe: Timeframe,
+  plots: readonly Plot[],
   compute: (bars: readonly Bar[]) => Record<string, PlotOutput>,
-): Record<string, PlotOutput> => {
+): Pick<ComputedIndicator, "plots" | "outputs"> => {
   const { bars, timezone } = source;
   const long = resample(bars, timeframe, timezone);
   const outputs = compute(long);
   const indexes = new Int32Array(bars.length);
   let bucket = -1;
+  /** Chart bars inside the long ones that are whole. The first and the last may be cut off. */
+  let inside = 0;
   for (let i = 0; i < bars.length; i += 1) {
     const time = bars[i]!.time;
     if (bucket + 1 < long.length && time >= long[bucket + 1]!.time) bucket += 1;
+    if (bucket > 0 && bucket < long.length - 1) inside += 1;
     // Only the last bar of a bucket can close it, and it does so by the clock: when trading pauses
     // before the bucket ends, nobody knew yet that no other bar would follow.
     const last = i === bars.length - 1 || bars[i + 1]!.time >= (long[bucket + 1]?.time ?? Infinity);
@@ -79,16 +83,24 @@ const computeOnTimeframe = (
     const closed = last && bucketStart(end, timeframe, timezone) > long[bucket]!.time;
     indexes[i] = closed ? bucket : bucket - 1;
   }
-  const spread = (from: ArrayLike<number>) =>
-    Float64Array.from(indexes, (index) => (index < 0 ? NaN : (from[index] ?? NaN)));
-  return Object.fromEntries(
-    Object.entries(outputs).map(([id, output]) => [
-      id,
-      isColored(output)
-        ? { values: spread(output.values), colors: spread(output.colors) }
-        : spread(output),
-    ]),
-  );
+  const spread = (from: ArrayLike<number>, blank = NaN) =>
+    Float64Array.from(indexes, (index) => from[index] ?? blank);
+  // A day of stocks has 7 hourly bars, not 24.
+  const barsPerLong =
+    long.length > 2
+      ? inside / (long.length - 2)
+      : timeframeMs(timeframe) / timeframeMs(source.timeframe);
+  return {
+    plots: plots.map((plot) => ({ ...plot, offset: Math.round((plot.offset ?? 0) * barsPerLong) })),
+    outputs: Object.fromEntries(
+      Object.entries(outputs).map(([id, output]) => [
+        id,
+        isColored(output)
+          ? { values: spread(output.values), colors: spread(output.colors, 0) }
+          : spread(output),
+      ]),
+    ),
+  };
 };
 
 /** The indicators of one chart: `chart.indicators`. */
@@ -117,15 +129,17 @@ export class IndicatorManager {
     return this.list.find((indicator) => indicator.id === id);
   }
 
-  /** Returns the id of the new indicator. Throws when `type` is not registered. */
+  /** Returns the id. Throws when `type` is not registered or `timeframe` is not a timeframe. */
   add(init: string | IndicatorInit): string {
     const state = createIndicator(init, this.list);
     this.#document.indicators = [...this.list, state];
     return state.id;
   }
 
-  /** `params` and `styles` are merged with the current ones. */
+  /** `params` and `styles` are merged with the current ones. Throws for a wrong `timeframe`. */
   update(id: string, patch: Partial<Omit<IndicatorState, "id" | "type">>): void {
+    const { timeframe = null } = patch;
+    if (timeframe !== null) parseTimeframe(timeframe);
     this.#document.indicators = this.list.map((indicator) =>
       indicator.id === id
         ? {
@@ -163,6 +177,7 @@ export class IndicatorManager {
   computed(): readonly ComputedIndicator[] {
     const source = this.#source();
     const next = new Map<string, CacheEntry>();
+    const errors: Error[] = [];
     for (const state of this.list) {
       const definition = indicatorRegistry.get(state.type);
       if (!definition) continue;
@@ -180,17 +195,20 @@ export class IndicatorManager {
         continue;
       }
       const start = performance.now();
-      const computed = this.#compute(state, definition, source);
+      const computed = this.#compute(state, definition, source, errors);
       next.set(state.id, { ...computed, source, cost: performance.now() - start });
     }
     this.#cache = next;
-    return [...next.values()];
+    // Reported last: a listener may change the list, and the chart then calls this method again.
+    for (const error of errors) this.#onError(error);
+    return [...this.#cache.values()];
   }
 
   #compute(
     state: IndicatorState,
     definition: IndicatorDefinition,
     source: IndicatorSource,
+    errors: Error[],
   ): ComputedIndicator {
     const params = parseFieldValues(definition.params, state.params);
     let plots: readonly Plot[] = [];
@@ -204,17 +222,10 @@ export class IndicatorManager {
     try {
       plots = plotsOf(state);
       if (!longer) return { state, definition, params, plots, outputs: compute(source.bars) };
-      const ratio = Math.round(timeframeMs(longer) / timeframeMs(source.timeframe));
-      return {
-        state,
-        definition,
-        params,
-        plots: plots.map((plot) => ({ ...plot, offset: (plot.offset ?? 0) * ratio })),
-        outputs: computeOnTimeframe(source, longer, compute),
-      };
+      return { state, definition, params, ...computeOnTimeframe(source, longer, plots, compute) };
     } catch (cause) {
       // Definitions can come from plugins. One that throws must not stop the chart from drawing.
-      this.#onError(new Error(`Indicator "${state.type}" failed`, { cause }));
+      errors.push(new Error(`Indicator "${state.type}" failed`, { cause }));
       return { state, definition, params, plots, outputs: {} };
     }
   }
@@ -226,6 +237,15 @@ const plotsOf = (state: IndicatorState): readonly Plot[] => {
   return typeof definition.plots === "function"
     ? definition.plots(parseFieldValues(definition.params, state.params))
     : definition.plots;
+};
+
+/** A plugin whose `plots` throws has none. The error is reported when the indicator is computed. */
+const linesOf = (state: IndicatorState): readonly LinePlot[] => {
+  try {
+    return plotsOf(state).filter((plot) => plot.kind === "line");
+  } catch {
+    return [];
+  }
 };
 
 const LINE_COLORS = [
@@ -247,15 +267,11 @@ const distinctStyles = (
   state: IndicatorState,
   others: readonly IndicatorState[],
 ): IndicatorState["styles"] => {
-  const lines = plotsOf(state).filter((plot) => plot.kind === "line");
+  const lines = linesOf(state);
   if (state.pane !== "main" || lines.length !== 1) return {};
   const used = others
     .filter((other) => other.pane === "main")
-    .flatMap((other) =>
-      plotsOf(other).flatMap((plot) =>
-        plot.kind === "line" ? [other.styles[plot.id]?.color ?? plot.color] : [],
-      ),
-    );
+    .flatMap((other) => linesOf(other).map((plot) => other.styles[plot.id]?.color ?? plot.color));
   const [line] = lines;
   const free = LINE_COLORS.find((color) => !used.includes(color));
   return used.includes(line!.color) && free ? { [line!.id]: { color: free } } : {};
@@ -269,6 +285,8 @@ export const createIndicator = (
   const given: IndicatorInit = typeof init === "string" ? { type: init } : init;
   const definition = indicatorRegistry.get(given.type);
   if (!definition) throw new Error(`Unknown indicator type "${given.type}"`);
+  const { timeframe = null } = given;
+  if (timeframe !== null) parseTimeframe(timeframe);
   const state: IndicatorState = {
     id: given.id ?? createId(),
     type: given.type,
@@ -279,7 +297,7 @@ export const createIndicator = (
     styles: {},
     visible: given.visible ?? true,
     pane: given.pane ?? (definition.placement === "overlay" ? "main" : "own"),
-    timeframe: given.timeframe ?? null,
+    timeframe,
   };
   return { ...state, styles: given.styles ?? distinctStyles(state, others) };
 };

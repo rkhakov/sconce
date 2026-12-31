@@ -83,6 +83,8 @@ When the first request fails, the chart's status becomes `error`, and the legend
 
 The chart calls `subscribe` after the first page has loaded. Send the current bar each time it changes, with the same `time`. When a new bar begins, send it with its own `time`. A bar older than the last one replaces the bar with the same time. If there is none, it is ignored.
 
+Return the function that stops the updates, not a promise, so `subscribe` cannot be `async`. If that function throws, the chart emits `error`.
+
 Bars that were missed while a connection was down are not filled in. Call `chart.reload()` after you reconnect.
 
 ### `resolveSymbol`

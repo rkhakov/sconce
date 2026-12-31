@@ -55,16 +55,16 @@ export const Chart = /* @__PURE__ */ forwardRef<ChartInstance, ChartProps>(funct
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<ChartInstance>(null);
   const applied = useRef<ChartOptions>(options);
-  const latest = useRef({ on, onReady });
+  const known = useRef<ChartInstance>(null);
+  const handlers = useRef(on);
 
   useBrowserEffect(() => {
-    latest.current = { on, onReady };
+    handlers.current = on;
   });
   useBrowserEffect(() => {
     const created = new ChartInstance(container.current!, applied.current);
     chart.current = created;
-    forwardEvents(created, () => latest.current.on);
-    latest.current.onReady?.(created);
+    forwardEvents(created, () => handlers.current);
     return () => {
       // StrictMode and <Activity> run this effect again. The user's work has to come back.
       applied.current = { ...applied.current, state: created.getState() };
@@ -72,8 +72,13 @@ export const Chart = /* @__PURE__ */ forwardRef<ChartInstance, ChartProps>(funct
     };
   }, []);
   useBrowserEffect(() => {
-    updateChart(chart.current!, applied.current, options);
+    const current = chart.current!;
+    updateChart(current, applied.current, options);
     applied.current = options;
+    // Not earlier: a component that comes back opens its chart with the options it had before.
+    if (known.current === current) return;
+    known.current = current;
+    onReady?.(current);
   });
   useImperativeHandle(ref, () => chart.current!, []);
 
@@ -121,7 +126,9 @@ export const Workspace = /* @__PURE__ */ forwardRef<WorkspaceInstance, Workspace
       applied.current = options;
     });
     const { messages, topBar, drawingBar, legend } = options;
-    useImperativeHandle(ref, () => workspace.current!, [messages, topBar, drawingBar, legend]);
+    // The list is often written inline.
+    const items = topBar && topBar.join();
+    useImperativeHandle(ref, () => workspace.current!, [messages, items, drawingBar, legend]);
 
     return <div ref={container} className={className} style={style} />;
   },

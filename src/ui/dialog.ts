@@ -53,11 +53,16 @@ export const openDialog = ({ host, title, t, content, closed }: DialogOptions) =
 
 /** Closes the dialog on a click beside it. */
 export const closeOnBackdrop = (dialog: HTMLDialogElement): void => {
+  // The backdrop is part of the dialog, and so is the space between its elements.
+  const isBeside = ({ target, clientX: x, clientY: y }: MouseEvent) => {
+    const { left, right, top, bottom } = dialog.getBoundingClientRect();
+    return target === dialog && (x < left || x > right || y < top || y > bottom);
+  };
   // A click that began inside, as when selecting text, does not count.
   let outside = false;
-  dialog.addEventListener("pointerdown", (event) => (outside = event.target === dialog));
+  dialog.addEventListener("pointerdown", (event) => (outside = isBeside(event)));
   dialog.addEventListener("click", (event) => {
-    if (outside && event.target === dialog) dialog.close();
+    if (outside && isBeside(event)) dialog.close();
   });
 };
 

@@ -147,9 +147,9 @@ const paintPath = (canvas: CanvasRenderingContext2D, shape: PathShape, theme: Th
   if (!points.every((point) => Number.isFinite(point.x + point.y))) return;
 
   if (shape.fill) {
+    canvas.fillStyle = resolveColor(theme, shape.fill);
     canvas.save();
     canvas.globalAlpha *= shape.fillOpacity ?? 1;
-    canvas.fillStyle = resolveColor(theme, shape.fill);
     trace(canvas, clipToReach(points, true), true);
     canvas.fill();
     canvas.restore();
@@ -176,9 +176,9 @@ const paintCircle = (canvas: CanvasRenderingContext2D, shape: CircleShape, theme
   canvas.beginPath();
   canvas.arc(shape.center.x, shape.center.y, shape.radius, 0, 2 * Math.PI);
   if (shape.fill) {
+    canvas.fillStyle = resolveColor(theme, shape.fill);
     canvas.save();
     canvas.globalAlpha *= shape.fillOpacity ?? 1;
-    canvas.fillStyle = resolveColor(theme, shape.fill);
     canvas.fill();
     canvas.restore();
   }
@@ -255,21 +255,24 @@ const paintText = (canvas: CanvasRenderingContext2D, shape: TextShape, theme: Th
     .forEach((line, i) => canvas.fillText(line, textX, y + padding + (i + 0.5) * lineHeight));
 };
 
-/** Draws one shape in CSS pixels. The canvas state is left as it was. */
+/** Draws one shape in CSS pixels. The canvas state is left as it was, also when it throws. */
 export const paintShape = (canvas: CanvasRenderingContext2D, shape: Shape, theme: Theme): void => {
   canvas.save();
-  switch (shape.kind) {
-    case "path":
-      paintPath(canvas, shape, theme);
-      break;
-    case "circle":
-      paintCircle(canvas, shape, theme);
-      break;
-    case "text":
-      paintText(canvas, shape, theme);
-      break;
+  try {
+    switch (shape.kind) {
+      case "path":
+        paintPath(canvas, shape, theme);
+        break;
+      case "circle":
+        paintCircle(canvas, shape, theme);
+        break;
+      case "text":
+        paintText(canvas, shape, theme);
+        break;
+    }
+  } finally {
+    canvas.restore();
   }
-  canvas.restore();
 };
 
 const distanceToSegment = (point: Point, a: Point, b: Point): number => {

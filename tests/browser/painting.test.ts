@@ -50,6 +50,38 @@ describe("theme", () => {
     expect(await background(page)).toBe(RED);
   });
 
+  it("takes the names of the page's colors for the chart's own, also when two change places", async () => {
+    const page = await open();
+    await page.addStyleTag({ content: "body { --svechka-series2: rgb(255 0 0); --mine: lime }" });
+    await page.evaluate(() => void window.mount({ colors: { background: "series2" } }));
+    expect(await background(page)).toBe(RED);
+    await page.evaluate(() => window.subject.setOptions({ colors: { background: "var(--mine)" } }));
+    expect(await background(page)).toBe(GREEN);
+    const swapped = await page.evaluate(() => {
+      const { up, down } = window.subject.theme;
+      window.subject.setOptions({ colors: { up: "down", down: "up" } });
+      const { theme } = window.subject;
+      return [up !== down, theme.up === down, theme.down === up];
+    });
+    expect(swapped).toEqual([true, true, true]);
+  });
+
+  it("leaves out option colors that the canvas cannot read", async () => {
+    const page = await open();
+    const [colors, failures] = await page.evaluate(() => {
+      const chart = window.mount({ chartType: "area" });
+      const given = ["var(--x)", "light-dark(red, blue)", "inherit", "up/50", "oklch(0.5 0.1 20)"];
+      const colors = given.map((color) => {
+        chart.setChartTypeOptions("area", { color });
+        chart.flush();
+        return chart.getChartTypeOptions("area").color;
+      });
+      return [colors, window.failures] as const;
+    });
+    expect(colors).toEqual(["series1", "series1", "series1", "up/50", "oklch(0.5 0.1 20)"]);
+    expect(failures).toEqual([]);
+  });
+
   it("works inside a shadow root and in a container that joins the page later", async () => {
     const page = await open();
     await page.addStyleTag({ content: "body { --svechka-background: rgb(255 0 0) }" });
@@ -175,6 +207,21 @@ describe("the crosshair", () => {
     expect(inked).toEqual([1200, true, true]);
   });
 
+  it("stays at its price when the scale moves", async () => {
+    const page = await open();
+    const rows = await page.evaluate(() => {
+      const chart = window.mount();
+      const { time } = chart.bars[50]!;
+      chart.scrollTo(time);
+      chart.setCrosshair({ time, price: 150 });
+      chart.flush();
+      const there = window.inked(10, window.view.y(150) - 1, 60, 3);
+      chart.scrollToEnd();
+      return [there, window.inked(10, 0, 60, 570)];
+    });
+    expect(rows).toEqual([true, false]);
+  });
+
   it("does not land on an indicator's pane when its price is out of view", async () => {
     const page = await open();
     const rows = await page.evaluate(() => {
@@ -223,9 +270,243 @@ describe("a scale in percent", () => {
     });
     expect(last).toBe("+10.00%");
   });
+
+  it.each([
+    ["percent", "+10,00%"],
+    ["indexed", "110,00"],
+  ] as const)("writes numbers as the locale does (%s)", async (scaleMode, expected) => {
+    const page = await open();
+    const texts = await page.evaluate((mode) => {
+      const texts: string[] = [];
+      CanvasRenderingContext2D.prototype.fillText = (text) => void texts.push(text);
+      const bar = { open: 100, high: 130, low: 100, close: 100 };
+      const data = window.makeBars(2).map((made, i) => ({ ...made, ...bar, close: 100 + 10 * i }));
+      window.mount({ data, scaleMode: mode, locale: "de" });
+      return texts;
+    }, scaleMode);
+    expect(texts).toContain(expected);
+  });
+});
+
+describe("the time axis", () => {
+  it("has whole labels at the price axis and none that is cut at the left edge", async () => {
+    const page = await open();
+    const [left, inked] = await page.evaluate(() => {
+      const chart = window.mount();
+      const canvas = chart.element.querySelector("canvas")!.getContext("2d")!;
+      const { fillText } = canvas;
+      let left = Infinity;
+      let right = 0;
+      canvas.fillText = (text, x, y) => {
+        fillText.call(canvas, text, x, y);
+        if (canvas.textAlign !== "center") return;
+        const half = canvas.measureText(text).width / 2;
+        left = Math.min(left, x - half);
+        right = x + half;
+      };
+      const inked: boolean[] = [];
+      for (let i = 150; i < 250; i += 1) {
+        chart.scrollTo(chart.bars[i]!.time, "right");
+        chart.flush();
+        const { width } = window.view;
+        // The end of the label, below the price axis.
+        if (right > width + 8)
+          inked.push(canvas.getImageData(width + 2, 577, 6, 20).data.some((value) => value < 200));
+      }
+      return [left, inked] as const;
+    });
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(inked.length).toBeGreaterThan(0);
+    expect(inked).not.toContain(false);
+  });
+});
+
+describe("a screenshot", () => {
+  it("leaves out the crosshair, the selection and a drawing being placed", async () => {
+    const page = await open();
+    const same = () =>
+      page.evaluate(() => {
+        const picture = window.subject.screenshot().toDataURL();
+        if (!window.log.length) window.log.push(picture);
+        return picture === window.log[0];
+      });
+    await page.evaluate(() => {
+      const chart = window.mount();
+      const points = [250, 270].map((i) => ({ time: chart.bars[i]!.time, price: 380 }));
+      chart.drawings.add({ type: "trendLine", points });
+    });
+    await same();
+    await page.evaluate(() => {
+      const { drawings, bars } = window.subject;
+      drawings.select(drawings.list[0]!.id);
+      window.subject.setCrosshair({ time: bars[260]!.time, price: 350 });
+    });
+    expect(await same()).toBe(true);
+    const [x, y] = (await page.evaluate(() => window.handles()))[0]!;
+    expect(await page.evaluate(([x, y]) => window.inked(x! - 5, y! - 3, 3, 3), [x, y])).toBe(true);
+    await page.evaluate(() => window.subject.drawings.setTool("trendLine"));
+    await page.mouse.click(300, 300);
+    await page.mouse.move(400, 200);
+    expect(await same()).toBe(true);
+    expect(await page.evaluate(() => window.inked(345, 245, 10, 10))).toBe(true);
+  });
+});
+
+describe("the element in the page", () => {
+  it.each([
+    [
+      "shows the keyboard focus above the picture",
+      (page: Page) => page.keyboard.press("Tab"),
+      false,
+    ],
+    [
+      "has the focus after a click, without a frame",
+      (page: Page) => page.mouse.click(400, 300),
+      true,
+    ],
+  ])("%s", async (_, focus, unchanged) => {
+    const page = await open();
+    await page.evaluate(() => void window.mount());
+    const corner = () => page.screenshot({ clip: { x: 0, y: 0, width: 20, height: 20 } });
+    const before = await corner();
+    await focus(page);
+    expect(await page.evaluate(() => document.activeElement!.className)).toBe("svechka-surface");
+    expect((await corner()).equals(before)).toBe(unchanged);
+  });
+
+  it("paints the same where text runs from right to left, and never scrolls", async () => {
+    const page = await open();
+    const pictures = await page.evaluate(() =>
+      ["ltr", "rtl"].map((dir) => {
+        document.dir = dir;
+        const data = window.makeBars(100).map((bar) => ({ ...bar, close: -50, low: -60 }));
+        const chart = window.mount({ data });
+        const picture = chart.screenshot().toDataURL();
+        chart.destroy();
+        return picture;
+      }),
+    );
+    expect(pictures[1]).toBe(pictures[0]);
+    const scrolled = await page.evaluate(() => {
+      const { element } = window.mount();
+      const field = element.appendChild(document.createElement("input"));
+      field.style.cssText = "position: absolute; top: 700px";
+      field.focus();
+      return element.scrollTop;
+    });
+    expect(scrolled).toBe(0);
+  });
 });
 
 describe("plugins that throw while painting", () => {
+  it("leave the axes and the other panes alone, whatever canvas state they left open", async () => {
+    const page = await open();
+    const result = await page.evaluate(() => {
+      const chart = window.mount({ indicators: ["rsi"] });
+      const picture = (paint: import("../../src/index").ChartTypeDefinition["paint"]) => {
+        window.svechka.registerChartType({
+          type: "open",
+          name: "Open",
+          icon: "",
+          options: {},
+          extent: "range",
+          transform: (bars) => bars,
+          paint,
+        });
+        chart.setOptions({ chartType: "candles" });
+        chart.setOptions({ chartType: "open" });
+        chart.flush();
+        chart.updateBar(chart.bars.at(-1)!);
+        chart.flush();
+        return chart.element.querySelector("canvas")!.toDataURL();
+      };
+      const empty = picture(() => {});
+      const thrown = picture(({ canvas }) => {
+        canvas.save();
+        canvas.beginPath();
+        canvas.rect(0, 0, 10, 10);
+        canvas.clip();
+        throw new Error("bug");
+      });
+      const open = picture(({ canvas, from, to }) => {
+        for (let i = from; i <= to; i += 1) {
+          canvas.save();
+          canvas.translate(1, 0);
+        }
+      });
+      return [thrown === empty, open === empty, window.failures];
+    });
+    expect(result).toEqual([true, true, ["bug"]]);
+  });
+
+  it("are reported once while a drawing is placed, which can be selected when they work", async () => {
+    const page = await open();
+    await page.evaluate(() => {
+      window.log.push("broken");
+      window.svechka.registerDrawing({
+        type: "fragile",
+        name: "Fragile",
+        icon: "",
+        points: 2,
+        style: {},
+        shapes: ({ points }) => [{ kind: "path", points, stroke: "up", width: 3 }],
+        handles: ({ points }) => {
+          if (window.log.length) throw new Error("bug");
+          return points;
+        },
+      });
+      window.mount().drawings.setTool("fragile");
+    });
+    const failures = () =>
+      page.evaluate(() => {
+        window.subject.flush();
+        return window.failures;
+      });
+    await page.mouse.click(300, 300);
+    for (const x of [400, 500, 600]) {
+      await page.mouse.move(x, 300);
+      expect(await failures()).toEqual(["bug"]);
+    }
+    await page.mouse.click(600, 300);
+    // The drawing itself is another object.
+    expect(await failures()).toEqual(["bug", "bug"]);
+    await page.evaluate(() => {
+      window.log.length = 0;
+      window.subject.drawings.select(null);
+      window.subject.flush();
+    });
+    await page.mouse.click(450, 300);
+    expect(await page.evaluate(() => window.subject.drawings.selected)).not.toBeNull();
+  });
+
+  it("are reported once when only their handles throw", async () => {
+    const page = await open();
+    const failures = await page.evaluate(() => {
+      window.svechka.registerDrawing({
+        type: "handles",
+        name: "Handles",
+        icon: "",
+        points: 1,
+        style: {},
+        shapes: () => [],
+        handles: () => {
+          throw new Error("bug");
+        },
+      });
+      const { drawings } = window.mount();
+      const id = drawings.add({
+        type: "handles",
+        points: [{ time: window.START, price: 380 }],
+      });
+      for (const selected of [id, null, id]) {
+        drawings.select(selected);
+        window.subject.flush();
+      }
+      return window.failures;
+    });
+    expect(failures).toEqual(["bug"]);
+  });
+
   it("are reported once, and everything else is still there", async () => {
     const page = await open();
     const result = await page.evaluate(() => {
@@ -263,6 +544,24 @@ describe("plugins that throw while painting", () => {
     await page.mouse.move(400, 300);
     await page.mouse.click(400, 300);
   });
+});
+
+it("an overlay sees a drawing that was just moved", async () => {
+  const page = await open();
+  const seen = await page.evaluate(() => {
+    const { drawings } = window.mount();
+    const at = (price: number) => ({ points: [{ time: window.START, price }] });
+    const id = drawings.add({ type: "horizontalLine", ...at(380) });
+    window.subject.setOverlay("prices", () => {
+      window.log.push(drawings.list[0]!.points[0]!.price);
+      return [];
+    });
+    window.subject.flush();
+    drawings.update(id, at(350));
+    window.subject.flush();
+    return window.log.at(-1);
+  });
+  expect(seen).toBe(350);
 });
 
 it("a listener that moves the view during a paint is not ignored", async () => {

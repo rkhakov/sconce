@@ -148,7 +148,7 @@ export class ChartLayout {
   #active = 0;
   #maximized = false;
   #sync: SyncOptions;
-  /** The chart under the pointer. Only it moves the others; a chart that is loading does not. */
+  /** The chart in use. Only it moves the others; a chart that is loading does not. */
   #driver: Chart | null = null;
   #syncing = false;
 
@@ -211,7 +211,13 @@ export class ChartLayout {
   /** Changes the grid. Charts that no longer fit are remembered and return with a larger grid. */
   setLayout(layout: LayoutId): void {
     if (layout === this.#layout) return;
-    this.#parked = this.getState().charts;
+    const { symbol, timeframe } = this.active;
+    // Charts that come back missed what the others changed to.
+    const market = {
+      ...(this.#sync.symbol && { symbol }),
+      ...(this.#sync.timeframe && { timeframe }),
+    };
+    this.#parked = this.getState().charts.map((chart) => ({ ...chart, ...market }));
     this.#layout = layout;
     this.#maximized = false;
     this.#arrange(this.#active);
@@ -332,7 +338,9 @@ export class ChartLayout {
     const drive = () => (this.#driver = chart);
     element.addEventListener("pointerdown", activate, { capture: true });
     element.addEventListener("focusin", activate);
-    element.addEventListener("pointerenter", drive);
+    // Before the chart itself handles the key or the wheel and moves.
+    for (const event of ["pointerenter", "wheel", "keydown"])
+      element.addEventListener(event, drive, { capture: true });
     const stop = [
       chart.on("crosshair", (at) => this.#syncCrosshair(chart, at)),
       chart.on("rangeChange", () => this.#syncRange(chart)),

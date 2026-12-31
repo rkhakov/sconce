@@ -87,7 +87,7 @@ Put this on the container rather than on `:root`. A variable is resolved where i
 
 ## Colors for one chart
 
-The `colors` option sets colors for a single chart, by the name of the variable without the prefix. They win over CSS and are part of the saved state.
+The `colors` option sets colors for a single chart, by the name of the variable without the prefix. They win over CSS and are part of the saved state. A value is any CSS color, also with `var()`, or a [color name](#color-names-in-settings).
 
 ```ts
 chart.setOptions({ colors: { background: "#fff8e7", up: "royalblue" } });
@@ -97,8 +97,10 @@ chart.setOptions({ colors: { background: "#fff8e7", up: "royalblue" } });
 
 Colors of indicators, drawings, markers, and overlays can be:
 
-- Any CSS color, such as `"#ff8800"`.
+- A color such as `"#ff8800"`, `"royalblue"`, or `"oklch(0.7 0.2 145)"`.
 - The name of a variable without the prefix, such as `"up"` or `"series2"`.
 - A name with an opacity in percent, such as `"up/50"`.
+
+`var()` and `light-dark()` do not work here, because a canvas does not know the CSS of the page. Set a variable such as `--svechka-series1` to your color in CSS and use the name `"series1"`.
 
 Prefer names. They keep working when the user switches between light and dark.

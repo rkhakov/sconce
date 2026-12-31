@@ -5,9 +5,9 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Chart as ChartInstance } from "../src";
 import { Chart, Workspace } from "../src/react";
-import type { Workspace as WorkspaceInstance } from "../src/ui";
+import { ru, type Workspace as WorkspaceInstance } from "../src/ui";
 import { useDom } from "./dom";
-import { makeBars } from "./helpers";
+import { HOUR, makeBars, START } from "./helpers";
 
 useDom();
 
@@ -106,6 +106,27 @@ describe("React chart", () => {
     expect(ref.current!.settings.theme).toBe("dark");
   });
 
+  it("has its new props by the time onReady runs when it comes back", async () => {
+    const range = { from: data[50]!.time, to: data[80]!.time };
+    const ref = createRef<ChartInstance>();
+    const show = (mode: "visible" | "hidden", symbol: string, bars: typeof data) =>
+      render(
+        <Activity mode={mode}>
+          <Chart
+            ref={ref}
+            symbol={symbol}
+            data={bars}
+            onReady={(chart) => chart.setVisibleRange(range)}
+          />
+        </Activity>,
+      );
+    await show("visible", "BTC", data);
+    await show("hidden", "BTC", data);
+    await show("visible", "ETH", makeBars(200));
+    expect(ref.current!.symbol).toBe("ETH");
+    expect(ref.current!.getVisibleRange()).toEqual(range);
+  });
+
   it("renders an empty div on the server", () => {
     expect(renderToString(<Chart symbol="BTC" data={data} className="chart" />)).toBe(
       '<div class="chart"></div>',
@@ -156,6 +177,7 @@ describe("React workspace", () => {
     before.layout.active.indicators.add("rsi");
     await show({ topBar: ["symbol"], chart: { symbol: "BTC" }, onReady });
     expect(ref.current).toBe(before);
+    expect(onReady).toHaveBeenCalledOnce();
 
     await show({ topBar: false, chart: { symbol: "BTC", theme: "dark" }, onReady });
     const after = ref.current!;
@@ -165,5 +187,38 @@ describe("React workspace", () => {
     expect(after.layout.active.symbol).toBe("ETH");
     expect(after.layout.active.indicators.list.map(({ type }) => type)).toEqual(["rsi"]);
     expect(after.layout.active.settings.theme).toBe("dark");
+  });
+
+  it("has its new props by the time onReady runs, after a rebuild and when it comes back", async () => {
+    const range = { from: START + 50 * HOUR, to: START + 80 * HOUR };
+    const ref = createRef<WorkspaceInstance>();
+    const show = (mode: "visible" | "hidden", symbol: string, messages?: typeof ru) =>
+      render(
+        <Activity mode={mode}>
+          <Workspace
+            ref={ref}
+            chart={{ symbol, data: makeBars(300) }}
+            messages={messages}
+            onReady={({ layout }) => layout.active.setVisibleRange(range)}
+          />
+        </Activity>,
+      );
+    const seen = () => {
+      const { active } = ref.current!.layout;
+      return [active.symbol, active.getVisibleRange()];
+    };
+    await show("visible", "BTC");
+    await show("visible", "ETH", ru);
+    expect(seen()).toEqual(["ETH", range]);
+    await show("hidden", "ETH", ru);
+    await show("visible", "SOL", ru);
+    expect(seen()).toEqual(["SOL", range]);
+  });
+
+  it("leaves a callback ref alone when a list is only written again", async () => {
+    const ref = vi.fn();
+    for (const theme of ["light", "dark"] as const)
+      await render(<Workspace ref={ref} topBar={["symbol"]} chart={{ theme }} />);
+    expect(ref).toHaveBeenCalledOnce();
   });
 });

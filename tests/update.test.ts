@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { ChartOptions, Marker } from "../src";
-import { updateChart } from "../src/update";
+import type { Workspace, WorkspaceOptions } from "../src/ui";
+import { mountWorkspace, updateChart, type MountedWorkspace } from "../src/update";
 import { makeChart, useDom } from "./dom";
 import { makeBars, ManualFeed, settled } from "./helpers";
 
@@ -155,5 +156,50 @@ describe("Changing the options of a chart", () => {
     });
     chart.flush();
     expect([...painted].sort()).toEqual(["added", "kept", "new"]);
+  });
+});
+
+describe("Changing the options of a workspace", () => {
+  let mounted: MountedWorkspace;
+  afterEach(() => void mounted.destroy());
+  const open = (options: WorkspaceOptions) => {
+    let workspace!: Workspace;
+    mounted = mountWorkspace(document.body, options, (created) => (workspace = created));
+    mounted.update(options);
+    return workspace.layout;
+  };
+
+  it("keeps what the user chose in a chart that left the grid and came back", () => {
+    const layout = open({ layout: "2h" });
+    const chart: ChartOptions = { chartType: "line", scaleMode: "log", colors: { up: "#0000ff" } };
+    mounted.update({ layout: "2h", chart: { ...chart, theme: "dark" } });
+    const chosen: ChartOptions = {
+      chartType: "area",
+      scaleMode: "percent",
+      colors: { up: "#ff0000" },
+    };
+    layout.charts[1]!.setOptions(chosen);
+    layout.setLayout("1");
+    layout.setLayout("3h");
+    expect(layout.charts[1]!.settings).toMatchObject({ ...chosen, theme: "dark" });
+    expect(layout.charts[2]!.settings).toMatchObject({ ...chart, theme: "dark" });
+  });
+
+  it("does not take the host's own colors for a choice of the user", () => {
+    const colors = (background: string) => ({ up: "#00ff00", background });
+    const layout = open({ layout: "2h", chart: { colors: colors("#000000") } });
+    layout.setLayout("1");
+    mounted.update({ layout: "2h", chart: { colors: colors("#ffffff") } });
+    layout.setLayout("2h");
+    expect(layout.charts[1]!.settings.colors).toEqual(colors("#ffffff"));
+  });
+
+  it("catches up once a refused option is corrected", () => {
+    const layout = open({ chart: { symbol: "BTC", data: makeBars(300) } });
+    const next: ChartOptions = { symbol: "ETH", data: makeBars(200) };
+    expect(() => mounted.update({ chart: { ...next, timezone: "Mars/Base" } })).toThrow("Mars");
+    mounted.update({ chart: { ...next, timezone: "Asia/Tokyo" } });
+    expect(layout.active.symbol).toBe("ETH");
+    expect(layout.active.bars).toHaveLength(200);
   });
 });

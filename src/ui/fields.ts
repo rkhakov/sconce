@@ -72,7 +72,7 @@ const shareInput = (field: NumberField, value: number, set: (value: number) => v
     type: "range",
     min: field.min,
     max: field.max,
-    step: field.step,
+    step: field.step ?? "any",
     value,
     input: () => {
       set(input.valueAsNumber);

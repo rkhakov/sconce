@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { builtinDrawings } from "../src/drawings/builtin";
+import { DrawingManager } from "../src/drawings/manager";
 import type { DrawingContext, PaneView } from "../src/drawings/types";
 import { fieldDefaults, type FieldValue } from "../src/fields";
 import { hitShape, textBox, type PathShape, type TextShape } from "../src/paint/shapes";
+import { ChartDocument } from "../src/state/document";
 import type { Anchor, Timeframe } from "../src/types";
 import { DEFAULT_FONT, LIGHT } from "../src/view/theme";
 
@@ -75,7 +77,7 @@ const draw = (
     drag: (index: number, to: Anchor) =>
       draw(
         type,
-        definition.moveHandle?.(anchors, index, to) ??
+        definition.moveHandle?.(anchors, index, to, view) ??
           anchors.map((anchor, i) => (i === index ? to : anchor)),
         style,
         view,
@@ -133,6 +135,28 @@ describe("every tool", () => {
       });
     },
   );
+});
+
+describe("points that are not finite", () => {
+  it("are refused before they get into the saved state", () => {
+    const document = new ChartDocument(
+      { drawings: {}, indicators: {} },
+      { drawings: "", indicators: "" },
+      () => {},
+    );
+    const drawings = new DrawingManager(document, () => {});
+    const type = "horizontalLine";
+    const id = drawings.add({ type, points: [{ time: START, price: 1 }] });
+    const before = drawings.list;
+    for (const point of [
+      { time: START, price: NaN },
+      { time: Infinity, price: 1 },
+    ]) {
+      expect(() => drawings.add({ type, points: [point] })).toThrow(/"horizontalLine".*finite/);
+      expect(() => drawings.update(id, { points: [point] })).toThrow(/"horizontalLine".*finite/);
+    }
+    expect(drawings.list).toBe(before);
+  });
 });
 
 describe("lines", () => {
@@ -237,12 +261,33 @@ describe("channel", () => {
     expect(height(placed.drag(1, at(50, 10)))).toBeCloseTo(120, 6);
   });
 
+  it.each(["linear", "log"] as const)(
+    "keeps its height across nights without bars, on a %s scale",
+    (scale) => {
+      const height = ({ handles }: ReturnType<typeof draw>) => handles[2]!.y - handles[0]!.y;
+      const placed = draw("channel", anchors, {}, createView(scale));
+      for (const index of [0, 1])
+        for (const to of [at(9, 30), at(20, 90), at(29, 199), at(50, 11)])
+          expect(height(placed.drag(index, to))).toBeCloseTo(height(placed), 6);
+    },
+  );
+
+  it("stays in reach when its base line gets steep on a log scale", () => {
+    const placed = draw("channel", [at(0, 20), at(400, 900), at(10, 30)], {}, createView("log"));
+    const { handles } = placed.drag(0, at(399, 11));
+    expect(handles.filter(({ x, y }) => !Number.isFinite(x + y))).toEqual([]);
+  });
+
   it("does not jump at the start of a drag, even across a night without bars", () => {
     const drawing = draw("channel", anchors);
     const nudged = drawing.drag(0, { ...anchors[0]!, price: 40.01 });
     drawing.handles.forEach((handle, i) =>
       expect(Math.abs(nudged.handles[i]!.y - handle.y)).toBeLessThan(0.1),
     );
+    // Exactly the same points when it is dragged back.
+    const { moveHandle } = builtinDrawings.find(({ type }) => type === "channel")!;
+    for (const index of [0, 1])
+      expect(moveHandle!(anchors, index, anchors[index]!, createView("log"))).toEqual(anchors);
   });
 
   it("survives a base line dragged until it is vertical", () => {

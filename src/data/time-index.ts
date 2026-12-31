@@ -29,13 +29,14 @@ export const indexOfTime = (
   return index + countSteps(bars[index]!.time, time, timeframe, zone);
 };
 
-/** Open time of the bar at `index`, extrapolated past both ends of the data. */
+/** Open time of the bar at `index`, extrapolated past both ends of the data. NaN without data. */
 export const timeOfIndex = (
   bars: readonly Bar[],
   timeframe: Timeframe,
   index: number,
   zone: string,
 ): number => {
+  if (!bars.length) return NaN;
   if (index < 0) return stepTime(bars[0]!.time, timeframe, index, zone);
   const last = bars.length - 1;
   return index > last
@@ -49,6 +50,7 @@ export const timeOfIndex = (
  * times too far away there, and tilt the line that starts at it.
  */
 const sparseStep = (bars: readonly Bar[], timeframe: Timeframe): number | null => {
+  if (bars.length < 2) return null;
   const average = (bars.at(-1)!.time - bars[0]!.time) / (bars.length - 1);
   return average > 1.1 * timeframeMs(timeframe) ? average : null;
 };

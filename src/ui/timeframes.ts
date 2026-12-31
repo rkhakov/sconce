@@ -46,8 +46,8 @@ export const sortTimeframes = (list: Iterable<Timeframe>): Timeframe[] =>
 export const offeredTimeframes = (
   chart: Chart,
   fallback: readonly Timeframe[] | undefined,
-): readonly Timeframe[] =>
-  sortTimeframes([
-    ...(chart.symbolInfo?.timeframes ?? fallback ?? (chart.feed ? DEFAULT_TIMEFRAMES : [])),
-    chart.timeframe,
-  ]);
+): readonly Timeframe[] => {
+  const own = chart.symbolInfo?.timeframes;
+  const list = own?.length ? own : (fallback ?? (chart.feed ? DEFAULT_TIMEFRAMES : []));
+  return sortTimeframes([...list, chart.timeframe]);
+};

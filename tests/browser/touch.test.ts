@@ -26,13 +26,15 @@ const mount = async (options: Omit<ChartOptions, "feed"> = {}) => {
 class Fingers {
   constructor(readonly session: CDPSession) {}
 
-  private send(type: "touchStart" | "touchMove" | "touchEnd", at: readonly At[]) {
+  private send(type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel", at: readonly At[]) {
     const touchPoints = at.map(([x, y], id) => ({ x, y, id }));
     return this.session.send("Input.dispatchTouchEvent", { type, touchPoints });
   }
   down = (...at: At[]) => this.send("touchStart", at);
   move = (...at: At[]) => this.send("touchMove", at);
   up = () => this.send("touchEnd", []);
+  /** What happens when the system takes the touch, as for an incoming call. */
+  cancel = () => this.send("touchCancel", []);
   /** Lifts the second of two fingers. */
   upSecond = ([x, y]: At) =>
     this.session.send("Input.dispatchTouchEvent", {
@@ -51,6 +53,13 @@ class Fingers {
         from[0] + ((to[0] - from[0]) * step) / 10,
         from[1] + ((to[1] - from[1]) * step) / 10,
       ]);
+    await this.up();
+  }
+  async pinch(a: At, b: At, by: number) {
+    await this.down(a);
+    await this.down(a, b);
+    for (let step = 1; step <= 5; step += 1)
+      await this.move([a[0] - (by * step) / 5, a[1]], [b[0] + (by * step) / 5, b[1]]);
     await this.up();
   }
 }
@@ -176,13 +185,116 @@ describe("on a touch screen", () => {
     await fingers.move([200, y + 20]);
     await fingers.move([200, y + 40]);
     expect(await list()).not.toEqual(before);
-    await fingers.session.send("Input.dispatchTouchEvent", {
-      type: "touchCancel",
-      touchPoints: [],
-    });
+    await fingers.cancel();
     await expect.poll(list).toEqual(before);
     const start = await range(page);
     await fingers.drag([100, 100], [180, 100]);
     expect((await range(page)).from).toBeLessThan(start.from);
+  });
+
+  it("two fingers zoom between the taps that place a drawing", async () => {
+    const { page, fingers } = await mount();
+    const state = () =>
+      page.evaluate(() => {
+        const { list, tool } = window.subject.drawings;
+        return [list.length, tool];
+      });
+    await page.evaluate(() => window.subject.drawings.setTool("trendLine"));
+    const [x, time] = await page.evaluate(() => {
+      const { view } = window;
+      return [view.x(view.timeAt(100)), view.timeAt(100)] as const;
+    });
+    await fingers.tap([x, 150]);
+    const before = await range(page);
+    await fingers.pinch([150, 200], [200, 200], 50);
+    expect(hours(await range(page))).toBeLessThan(hours(before) * 0.6);
+    await fingers.down([200, 300]);
+    await fingers.move([210, 300]);
+    await fingers.cancel();
+    expect(await state()).toEqual([0, "trendLine"]);
+    await fingers.tap([250, 280]);
+    expect(await state()).toEqual([1, null]);
+    const { points } = await page.evaluate(() => window.subject.drawings.list[0]!);
+    expect(points[0]!.time).toBe(time);
+  });
+
+  it("two fingers or a cancelled touch leave no drawing of a tool with one point", async () => {
+    const { page, fingers } = await mount({ crosshair: "hidden" });
+    const line = () =>
+      page.evaluate(() => {
+        const { list, tool } = window.subject.drawings;
+        return { placed: list.length, tool, shown: window.inked(20, 190, 1, 20) };
+      });
+    await page.evaluate(() => window.subject.drawings.setTool("horizontalLine"));
+    const none = { placed: 0, tool: "horizontalLine", shown: false };
+    await fingers.pinch([150, 200], [200, 200], 50);
+    expect(await line()).toEqual(none);
+    await fingers.down([150, 200]);
+    expect(await line()).toEqual({ ...none, shown: true });
+    await fingers.cancel();
+    expect(await line()).toEqual(none);
+  });
+});
+
+describe("the Text tool on a touch screen", () => {
+  const mountText = async () => {
+    const mounted = await mount();
+    await mounted.page.evaluate(() => {
+      window.subject.destroy();
+      const { layout } = new window.ui.Workspace(document.getElementById("c")!, {
+        topBar: false,
+        drawingBar: false,
+        legend: false,
+        chart: { symbol: "BTC", timeframe: "1h", data: window.makeBars(300) },
+      });
+      window.subject = layout.active;
+      window.subject.flush();
+      window.subject.drawings.setTool("text");
+    });
+    const { page } = mounted;
+    const state = () =>
+      page.evaluate(() => {
+        const { drawings, history } = window.subject;
+        return {
+          texts: drawings.list.map(({ style }) => style.text),
+          canUndo: history.canUndo,
+          editor: document.activeElement!.className === "svechka-editor",
+        };
+      });
+    return { ...mounted, state };
+  };
+
+  it("opens the editor on a tap, and also after a slide", async () => {
+    const { page, fingers, state } = await mountText();
+    await fingers.tap([103, 200]);
+    // The mouse events that follow a tap come a little later.
+    await page.waitForTimeout(400);
+    expect(await state()).toEqual({ texts: [""], canUndo: false, editor: true });
+    await page.keyboard.type("exit");
+    await page.keyboard.press("Enter");
+    expect(await state()).toEqual({ texts: ["exit"], canUndo: true, editor: false });
+
+    await page.evaluate(() => window.subject.drawings.setTool("text"));
+    await fingers.drag([100, 300], [140, 320]);
+    expect(await state()).toEqual({ texts: ["exit", ""], canUndo: true, editor: true });
+    await page.keyboard.press("Escape");
+    expect(await state()).toEqual({ texts: ["exit"], canUndo: true, editor: false });
+  });
+
+  it("keeps later edits apart after two fingers or a cancelled touch", async () => {
+    const { page, fingers, state } = await mountText();
+    await fingers.pinch([150, 200], [200, 200], 50);
+    await fingers.down([150, 200]);
+    await fingers.cancel();
+    expect(await state()).toEqual({ texts: [], canUndo: false, editor: false });
+    await page.evaluate(() => {
+      const { drawings } = window.subject;
+      const points = [{ time: window.START, price: 100 }];
+      drawings.add({ type: "horizontalLine", points });
+    });
+    expect((await state()).canUndo).toBe(true);
+    await fingers.tap([100, 300]);
+    await page.keyboard.press("Escape");
+    expect(await page.evaluate(() => window.subject.drawings.list.length)).toBe(1);
   });
 });

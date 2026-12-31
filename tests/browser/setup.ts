@@ -39,7 +39,7 @@ export const useBrowser = () => {
     });
     await new Promise<void>((resolve) => server.listen(0, resolve));
     browser = await chromium.launch({ channel: "chrome" });
-  }, 60_000);
+  });
 
   afterEach(async () => {
     const found = errors;

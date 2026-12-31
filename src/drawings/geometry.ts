@@ -36,10 +36,15 @@ export const drawingHandles = (drawing: Drawing, view: PaneView): readonly Point
   return placed.definition.handles?.(placed.context) ?? placed.context.points;
 };
 
-export const moveHandle = (drawing: Drawing, index: number, to: Anchor): readonly Anchor[] => {
+export const moveHandle = (
+  drawing: Drawing,
+  index: number,
+  to: Anchor,
+  view: PaneView,
+): readonly Anchor[] => {
   const definition = drawingRegistry.get(drawing.type);
   return definition?.moveHandle
-    ? definition.moveHandle(drawing.points, index, to)
+    ? definition.moveHandle(drawing.points, index, to, view)
     : drawing.points.map((anchor, i) => (i === index ? to : anchor));
 };
 

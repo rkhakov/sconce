@@ -100,7 +100,10 @@ export class ChartView {
   /** Weights that give the current panes these heights. A pane added later still gets a fair share. */
   weightsFor(heights: Readonly<Record<string, number>>): Record<string, number> {
     const total = MAIN_WEIGHT + this.panes.length - 1;
-    const extra = this.panes.map((pane) => (heights[pane.id] ?? pane.height) - MIN_PANE_HEIGHT);
+    // The last pane takes what rounding left over, which can be a pixel less than the smallest height.
+    const extra = this.panes.map((pane) =>
+      Math.max(0, (heights[pane.id] ?? pane.height) - MIN_PANE_HEIGHT),
+    );
     const sum = extra.reduce((a, b) => a + b, 0) || 1;
     return Object.fromEntries(this.panes.map((pane, i) => [pane.id, (extra[i]! / sum) * total]));
   }

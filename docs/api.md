@@ -61,7 +61,10 @@ View:
 | `resetPriceScale()`      | Fits the main price axis to the visible bars again                                                                                                                                                       |
 | `panes`                  | A list of [`PaneLayout`](#panelayout)                                                                                                                                                                    |
 | `paneView(id?)`          | A [`PaneView`](#paneview) of the main pane or of an indicator's pane, or `null`                                                                                                                          |
-| `setCrosshair(position)` | Shows the crosshair at `{ time, price? }`. `null` hides it                                                                                                                                               |
+| `drawingView(id?)`       | The same, but with times placed as the points of [drawings](drawings.md#anchors-sit-on-bars) are                                                                                                         |
+| `setCrosshair(position)` | Shows the crosshair at `{ time, price? }`. The line stays at that price and is left out while the price is out of view. `null` hides it                                                                  |
+
+`setVisibleRange`, `scrollTo`, `zoom`, and `setCrosshair` throw a `RangeError` for a number that is not finite, such as the `Date.parse` of a missing date.
 
 Drawings, indicators, and content of your own:
 
@@ -76,15 +79,15 @@ Drawings, indicators, and content of your own:
 
 State and life:
 
-| Member                | Description                                                                 |
-| --------------------- | --------------------------------------------------------------------------- |
-| `getState()`          | A [`ChartState`](#chartstate)                                               |
-| `setState(state)`     | Restores a state. Throws [`StateError`](#stateerror) when it is not valid   |
-| `on(event, listener)` | Listens to one of the [`ChartEvents`](#chartevents)                         |
-| `element`             | The root element. Append your own HTML here                                 |
-| `screenshot()`        | A new canvas with the picture, without the crosshair and without the legend |
-| `flush()`             | Paints now instead of in the next frame                                     |
-| `destroy()`           | Removes the chart and stops the feed                                        |
+| Member                | Description                                                                         |
+| --------------------- | ----------------------------------------------------------------------------------- |
+| `getState()`          | A [`ChartState`](#chartstate)                                                       |
+| `setState(state)`     | Restores a state. Throws [`StateError`](#stateerror) when it is not valid           |
+| `on(event, listener)` | Listens to one of the [`ChartEvents`](#chartevents)                                 |
+| `element`             | The root element. Append your own HTML here                                         |
+| `screenshot()`        | A new canvas with the picture, without the crosshair, the selection, and the legend |
+| `flush()`             | Paints now instead of in the next frame                                             |
+| `destroy()`           | Removes the chart and stops the feed                                                |
 
 ### `ChartOptions`
 
@@ -126,25 +129,25 @@ These, and everything in [`ChartSettings`](#chartsettings):
 
 ### `ChartEvents`
 
-| Event              | Payload                                       | When                                                                                          |
-| ------------------ | --------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `crosshair`        | [`CrosshairEvent`](#crosshairevent) or `null` | The crosshair moved, or left the chart                                                        |
-| `rangeChange`      | [`TimeRange`](#timerange)                     | Another part of time is visible                                                               |
-| `marketChange`     | `{ symbol, timeframe }`                       | The symbol or timeframe changed                                                               |
-| `symbolInfoChange` | [`SymbolInfo`](#symbolinfo)                   | The feed described the symbol                                                                 |
-| `statusChange`     | [`MarketStatus`](#marketstatus)               | Loading started, ended, or failed                                                             |
-| `barsChange`       | list of [`Bar`](#bar)                         | Bars were loaded, replaced, or updated. Fast live updates are merged when recomputing is slow |
-| `indicatorsChange` | list of [`IndicatorState`](#indicatorstate)   | Indicators were added, changed, or removed                                                    |
-| `drawingsChange`   | list of [`Drawing`](#drawing)                 | Drawings were added, changed, or removed                                                      |
-| `selectionChange`  | [`DrawingSelection`](#drawingselection)       | Another drawing is selected, or another tool is in hand                                       |
-| `settingsChange`   | [`ChartSettings`](#chartsettings)             | A setting, an option of a chart type, or a theme color changed                                |
-| `panesChange`      | list of [`PaneLayout`](#panelayout)           | Panes were added, removed, or resized                                                         |
-| `stateChange`      | `null`                                        | `getState()` would return something new. Fires often during a drag                            |
-| `click`            | [`CrosshairEvent`](#crosshairevent)           | The plot was clicked                                                                          |
-| `doubleClick`      | `{ drawing }`                                 | The plot was double-clicked. `drawing` is the id of the drawing there, or `null`              |
-| `markerClick`      | `{ id }`                                      | A marker was clicked                                                                          |
-| `error`            | `Error`                                       | A feed, a plugin, or an overlay failed. The chart goes on                                     |
-| `destroy`          | `null`                                        | The chart is gone                                                                             |
+| Event              | Payload                                       | When                                                                                                                                                |
+| ------------------ | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `crosshair`        | [`CrosshairEvent`](#crosshairevent) or `null` | The crosshair moved, or left the chart                                                                                                              |
+| `rangeChange`      | [`TimeRange`](#timerange)                     | Another part of time is visible                                                                                                                     |
+| `marketChange`     | `{ symbol, timeframe }`                       | The symbol or timeframe changed                                                                                                                     |
+| `symbolInfoChange` | [`SymbolInfo`](#symbolinfo)                   | The feed described the symbol                                                                                                                       |
+| `statusChange`     | [`MarketStatus`](#marketstatus)               | Loading started, ended, or failed                                                                                                                   |
+| `barsChange`       | list of [`Bar`](#bar)                         | Bars were loaded, replaced, or updated. Fast live updates are merged when recomputing is slow                                                       |
+| `indicatorsChange` | list of [`IndicatorState`](#indicatorstate)   | Indicators were added, changed, or removed                                                                                                          |
+| `drawingsChange`   | list of [`Drawing`](#drawing)                 | Drawings were added, changed, or removed                                                                                                            |
+| `selectionChange`  | [`DrawingSelection`](#drawingselection)       | Another drawing is selected, or another tool is in hand                                                                                             |
+| `settingsChange`   | [`ChartSettings`](#chartsettings)             | A setting, an option of a chart type, or a theme color changed                                                                                      |
+| `panesChange`      | list of [`PaneLayout`](#panelayout)           | Panes were added, removed, or resized                                                                                                               |
+| `stateChange`      | `null`                                        | `getState()` would return something new. Fires often during a drag. A zoom by `zoom`, `fit`, or `setVisibleRange` is announced with the next change |
+| `click`            | [`CrosshairEvent`](#crosshairevent)           | The plot was clicked, also on a drawing or a marker                                                                                                 |
+| `doubleClick`      | `{ drawing }`                                 | The plot was double-clicked. `drawing` is the id of the drawing there, or `null`                                                                    |
+| `markerClick`      | `{ id }`                                      | A marker was clicked                                                                                                                                |
+| `error`            | `Error`                                       | A feed, a plugin, or an overlay failed. The chart goes on. Errors from inside the constructor arrive right after it                                 |
+| `destroy`          | `null`                                        | The chart is gone                                                                                                                                   |
 
 ### `CrosshairEvent`
 
@@ -258,8 +261,8 @@ A point in pixels: `x` and `y`.
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `list`              | A list of [`IndicatorState`](#indicatorstate), in drawing order                                                          |
 | `get(id)`           | One indicator, or `undefined`                                                                                            |
-| `add(init)`         | Takes a type or an [`IndicatorInit`](#indicatorinit). Returns the id. Throws for an unknown type                         |
-| `update(id, patch)` | Changes an indicator. `params` and `styles` are merged with the current ones                                             |
+| `add(init)`         | Takes a type or an [`IndicatorInit`](#indicatorinit). Returns the id. Throws for an unknown type or a wrong timeframe    |
+| `update(id, patch)` | Changes an indicator. `params` and `styles` are merged with the current ones. Throws for a wrong timeframe               |
 | `remove(id)`        | Removes an indicator                                                                                                     |
 | `move(id, index)`   | Moves an indicator, and its pane, to another place in `list`                                                             |
 | `computed()`        | The indicators with their values: `state`, `definition`, `params`, `plots`, and `outputs`, which holds arrays by plot id |
@@ -282,7 +285,7 @@ A point in pixels: `x` and `y`.
 
 ### `PlotStyle`
 
-`color`, `colors`, `width`, `dash`, and `hidden`, all optional. `colors` is for histograms and for fills with two colors.
+`color`, `colors`, `width`, `dash`, and `hidden`, all optional. `colors` is for histograms and fills. The other plots take `color`.
 
 ### `defineIndicator`
 
@@ -353,22 +356,22 @@ An array of numbers, or a typed array, with one value per bar. `NaN` leaves a ga
 
 `chart.drawings`.
 
-| Member              | Description                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `list`              | A list of [`Drawing`](#drawing), from back to front                                                           |
-| `get(id)`           | One drawing, or `undefined`                                                                                   |
-| `add(init)`         | Takes a [`DrawingInit`](#drawinginit). Returns the id. Throws for an unknown type or a wrong number of points |
-| `update(id, patch)` | Changes a drawing. `style` is merged with the current one                                                     |
-| `updateAll(patch)`  | Locks, unlocks, hides, or shows all drawings in one undo step                                                 |
-| `remove(id)`        | Removes a drawing                                                                                             |
-| `removeAll()`       | Removes all drawings of the current scope                                                                     |
-| `reorder(id, to)`   | Moves a drawing to the `"front"` or the `"back"`                                                              |
-| `selected`          | The id of the selected drawing, or `null`                                                                     |
-| `select(id)`        | Selects a drawing. `null` deselects                                                                           |
-| `tool`              | The type of the tool in hand, or `null`                                                                       |
-| `setTool(type)`     | Puts a tool in hand. `null` puts it down                                                                      |
-| `magnet`            | A [`MagnetMode`](#magnetmode)                                                                                 |
-| `keepTool`          | Whether the tool stays in hand after a drawing                                                                |
+| Member              | Description                                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `list`              | A list of [`Drawing`](#drawing), from back to front                                                                                        |
+| `get(id)`           | One drawing, or `undefined`                                                                                                                |
+| `add(init)`         | Takes a [`DrawingInit`](#drawinginit). Returns the id. Throws for an unknown type, a wrong number of points, or a point that is not finite |
+| `update(id, patch)` | Changes a drawing. `style` is merged with the current one. Throws for a point that is not finite                                           |
+| `updateAll(patch)`  | Locks, unlocks, hides, or shows all drawings in one undo step                                                                              |
+| `remove(id)`        | Removes a drawing                                                                                                                          |
+| `removeAll()`       | Removes all drawings of the current scope                                                                                                  |
+| `reorder(id, to)`   | Moves a drawing to the `"front"` or the `"back"`                                                                                           |
+| `selected`          | The id of the selected drawing, or `null`                                                                                                  |
+| `select(id)`        | Selects a drawing. `null` deselects                                                                                                        |
+| `tool`              | The type of the tool in hand, or `null`                                                                                                    |
+| `setTool(type)`     | Puts a tool in hand. `null` puts it down                                                                                                   |
+| `magnet`            | A [`MagnetMode`](#magnetmode)                                                                                                              |
+| `keepTool`          | Whether the tool stays in hand after a drawing                                                                                             |
 
 ### `Drawing`
 
@@ -396,15 +399,15 @@ An array of numbers, or a typed array, with one value per bar. `NaN` leaves a ga
 
 ### `DrawingDefinition`
 
-| Field                             | Description                                                                   |
-| --------------------------------- | ----------------------------------------------------------------------------- |
-| `type`                            | The id in saved states                                                        |
-| `name`, `icon`                    | For the drawing bar. The icon is the inside of a 24×24 SVG                    |
-| `points`                          | How many clicks place it                                                      |
-| `style`                           | [Fields](#fields)                                                             |
-| `shapes(context)`                 | Returns a list of [`Shape`](#shape) for a [`DrawingContext`](#drawingcontext) |
-| `handles?(context)`               | Positions of the handles in pixels. Default: one on each anchor               |
-| `moveHandle?(anchors, index, to)` | The anchors after a handle was dragged. Default: replaces that anchor         |
+| Field                                   | Description                                                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `type`                                  | The id in saved states                                                                                             |
+| `name`, `icon`                          | For the drawing bar. The icon is the inside of a 24×24 SVG                                                         |
+| `points`                                | How many clicks place it                                                                                           |
+| `style`                                 | [Fields](#fields)                                                                                                  |
+| `shapes(context)`                       | Returns a list of [`Shape`](#shape) for a [`DrawingContext`](#drawingcontext)                                      |
+| `handles?(context)`                     | Positions of the handles in pixels. Default: one on each anchor                                                    |
+| `moveHandle?(anchors, index, to, view)` | The anchors after a handle was dragged to `to`. `view` is a [`PaneView`](#paneview). Default: replaces that anchor |
 
 ### `DrawingContext`
 
@@ -651,6 +654,8 @@ Changed props are applied to the chart, and nothing else is touched, so what the
 
 `data` and `markers` count as changed when the array is another one.
 
+A chart that comes back into the grid of a `Workspace` gets the current props. It keeps the `chartType`, `scaleMode`, and `colors` that its user chose.
+
 ### `ChartProps`
 
 `className`, `style`, `on` as an object of [`ChartEventHandlers`](#charteventhandlers), and `onReady(chart)`.
@@ -694,12 +699,12 @@ Importing the module defines `<svechka-chart>`, a `Workspace` in a shadow root. 
 | `top-bar`                                                                        | Items separated by spaces, or `none` |
 | `drawing-bar`, `legend`                                                          | `none` hides it                      |
 
-| Property                              | Value                                                                                              |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `feed`, `data`, `markers`, `messages` | As the option of that name                                                                         |
-| `options`                             | All other [`WorkspaceOptions`](#workspaceoptions). Attributes and the other properties win over it |
-| `state`                               | The current [`LayoutState`](#layoutstate). Set it to restore one                                   |
-| `workspace`                           | The [`Workspace`](#workspace), or `null` while the element is not in a page. Read-only             |
+| Property                              | Value                                                                                                                                             |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `feed`, `data`, `markers`, `messages` | As the option of that name                                                                                                                        |
+| `options`                             | All other [`WorkspaceOptions`](#workspaceoptions). Attributes and the other properties win over it                                                |
+| `state`                               | The current [`LayoutState`](#layoutstate). Set it to restore one. Throws [`StateError`](#stateerror) when it is not valid. `null` changes nothing |
+| `workspace`                           | The [`Workspace`](#workspace), or `null` while the element is not in a page. Read-only                                                            |
 
 The element sends `ready` when its workspace exists and `statechange` when `state` would return something new. `SvechkaChartElement.observedAttributes` lists the attributes.
 

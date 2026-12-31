@@ -44,12 +44,15 @@ export interface Extent {
 export const extendRange = (extent: Extent, values: Values, from: number, to: number): void => {
   for (let i = Math.max(0, from), end = Math.min(values.length - 1, to); i <= end; i += 1) {
     const value = values[i]!;
-    // False for NaN as well.
-    if (!(value > extent.above)) continue;
+    // False for NaN as well. An infinite value has no place on a scale.
+    if (!(value > extent.above && value < Infinity)) continue;
     if (value < extent.low) extent.low = value;
     if (value > extent.high) extent.high = value;
   }
 };
+
+/** Without it a value between two gaps would have no length, and canvas skips it instead of a dot. */
+const SLIVER = 0.01;
 
 /**
  * Adds a line through the finite values. When several bars share a device pixel it draws the
@@ -64,12 +67,13 @@ const traceLine = (view: PlotView, values: Values, offset: number): void => {
   if (perColumn < 2) {
     for (let i = from; i <= to; i += 1) {
       const value = values[i]!;
-      if (Number.isNaN(value)) pen = false;
-      else if (pen) canvas.lineTo(x(i + offset), y(value));
-      else {
-        canvas.moveTo(x(i + offset), y(value));
-        pen = true;
+      if (Number.isNaN(value)) {
+        pen = false;
+        continue;
       }
+      if (!pen) canvas.moveTo(x(i + offset) - SLIVER, y(value));
+      canvas.lineTo(x(i + offset), y(value));
+      pen = true;
     }
     return;
   }
@@ -87,8 +91,8 @@ const traceLine = (view: PlotView, values: Values, offset: number): void => {
       continue;
     }
     const column = x(start + offset);
-    if (pen) canvas.lineTo(column, y(high));
-    else canvas.moveTo(column, y(high));
+    if (!pen) canvas.moveTo(column - SLIVER, y(high));
+    canvas.lineTo(column, y(high));
     canvas.lineTo(column, y(low));
     pen = true;
   }
@@ -238,12 +242,15 @@ export const paintPlots = (
       }
       case "line": {
         const width = style.width ?? plot.width ?? 1.5;
+        const dash = style.dash ?? plot.dash ?? "solid";
         canvas.beginPath();
         traceLine(view, valuesOf(outputs[plot.id]), offset);
         canvas.strokeStyle = resolveColor(theme, style.color ?? plot.color);
         canvas.lineWidth = width;
         canvas.lineJoin = "round";
-        canvas.setLineDash(dashPattern(style.dash ?? plot.dash ?? "solid", width));
+        // Round ends would close the gaps between dots.
+        if (dash === "solid") canvas.lineCap = "round";
+        canvas.setLineDash(dashPattern(dash, width));
         canvas.stroke();
         break;
       }

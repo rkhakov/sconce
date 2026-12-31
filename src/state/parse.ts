@@ -47,26 +47,21 @@ const positive = (value: unknown, path: string): number => {
   return value as number;
 };
 
-const notNegative = (value: unknown, path: string): number => {
-  if (number(value, path) < 0) throw new StateError(path, "0 or more");
-  return value as number;
-};
-
 export const oneOf = <T extends string>(value: unknown, choices: readonly T[], path: string): T => {
   if (!choices.includes(value as T)) throw new StateError(path, `one of ${choices.join(", ")}`);
   return value as T;
 };
 
+/** Leaves out what is undefined, as JSON does: a live state may still hold it. */
 const record = <T>(
   value: unknown,
   path: string,
   parse: (entry: unknown, path: string) => T,
 ): Record<string, T> =>
   Object.fromEntries(
-    Object.entries(object(value, path)).map(([key, entry]) => [
-      key,
-      parse(entry, `${path}.${key}`),
-    ]),
+    Object.entries(object(value, path))
+      .filter(([, entry]) => entry !== undefined)
+      .map(([key, entry]) => [key, parse(entry, `${path}.${key}`)]),
   );
 
 const list = <T>(value: unknown, path: string, parse: (entry: unknown, path: string) => T): T[] =>
@@ -146,7 +141,10 @@ export const parseChartState = (value: unknown, path = "state"): ChartState => {
       THEME_TOKENS.filter((token) => token in colors).map((token) => [token, colors[token]]),
     ),
     barSpacing: positive(source.barSpacing, `${path}.barSpacing`),
-    paneWeights: record(source.paneWeights, `${path}.paneWeights`, notNegative),
+    // Version 0.1.0 could save a weight a little below 0.
+    paneWeights: record(source.paneWeights, `${path}.paneWeights`, (entry, at) =>
+      Math.max(0, number(entry, at)),
+    ),
     indicators: record(source.indicators, `${path}.indicators`, (entry, at) =>
       list(entry, at, indicator),
     ),

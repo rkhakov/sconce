@@ -122,7 +122,16 @@ export class Market {
       this.#listener.error(toError(cause));
     }
     // A feed may send a bar while it subscribes, and a listener may move on because of it.
-    if (abort.signal.aborted) session.unsubscribe?.();
+    if (abort.signal.aborted) this.#unsubscribe(session);
+  }
+
+  /** What a feed returned may throw, or be the promise of an async `subscribe`. */
+  #unsubscribe({ unsubscribe }: Session): void {
+    try {
+      unsubscribe?.();
+    } catch (cause) {
+      this.#listener.error(toError(cause));
+    }
   }
 
   /** Asks the feed for the page before the first bar. Does nothing while one is on its way. */
@@ -198,9 +207,11 @@ export class Market {
   close(): void {
     clearTimeout(this.#heldTick);
     this.#heldTick = undefined;
-    this.#session?.abort.abort();
-    this.#session?.unsubscribe?.();
+    const session = this.#session;
+    if (!session) return;
     this.#session = null;
+    session.abort.abort();
+    this.#unsubscribe(session);
   }
 
   clear(): void {

@@ -117,13 +117,13 @@ export const TradeChart = ({
 
 The sections below explain the parts. `chart-store` is in [Save the user's work](#save-the-users-work).
 
-The chart is created once and then follows its props. Give the component a `key`, such as the id of the trade, when the page moves to another trade. The new chart then starts with its own view and state.
+The chart is created once and then follows its props. A new symbol or timeframe empties it and shows the newest bars, not the trade. Give the component a `key` with the id of the trade and the timeframe, such as ``key={`${trade.id} ${timeframe}`}``. Each trade then gets a chart of its own that runs `onReady`.
 
 Keep `feed`, `data`, `markers`, `overlays`, and `formatPrice` the same between renders unless they changed. A feed that is made during a render loads everything again each time. That is why the example has `useMemo` and a `maskPrice` outside the component. `indicators` is read once, so it can be written inline.
 
 ## Next.js
 
-`svechka/react` is marked with `"use client"`, and all entries can be imported on the server. There the component renders an empty `<div>`, and the chart appears in the browser. You do not need `dynamic` with `ssr: false`, although it does keep the library out of the first bundle of the page.
+`svechka/react` is marked with `"use client"` and can be imported on the server. There the component renders an empty `<div>`, and the chart appears in the browser. You do not need `dynamic` with `ssr: false`, although it does keep the library out of the first bundle of the page.
 
 In a module that every page loads, such as a list of all user settings, import only types from `svechka`. A value such as `parseLayoutState` brings most of the library along. Check a saved state where the chart is.
 
@@ -248,27 +248,36 @@ import type { ChartState, StateStore } from "svechka";
 /** One state per user. The backend knows the user from the session. */
 const URL = "/api/chart-state";
 
+/** The last save. The chart of the next trade opens while the one before it still saves. */
+let saving: Promise<unknown> = Promise.resolve();
+
 /** `fixed` is what the page decides. It wins over what was saved. */
 export const chartStore = (fixed: Partial<ChartState>): StateStore<unknown> => ({
   async load() {
+    await saving;
     const response = await fetch(URL);
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`The server answered ${response.status}`);
     return { ...(await response.json()), ...fixed };
   },
   async save(state) {
-    const response = await fetch(URL, {
+    const request = fetch(URL, {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(state),
       keepalive: true,
     });
+    // A save that failed is reported below. It must not stop the next chart from loading.
+    saving = request.catch(() => {});
+    const response = await request;
     if (!response.ok) throw new Error(`The server answered ${response.status}`);
   },
 });
 ```
 
 A saved state names the market and the price scale that the user saw last. On this page the trade and the privacy mode decide those, so the component passes them as `fixed`. Without that, the chart would move to the old market and drop the bars you passed.
+
+Destroying a chart saves what is pending, and the next chart loads in the same moment. `saving` makes it wait. Without that it could load the state from before the last edit and then save it over the newer one.
 
 Drawings are kept per symbol, so the user finds their lines again on the next trade in the same symbol. For one state per trade, put the id of the trade into the URL.
 

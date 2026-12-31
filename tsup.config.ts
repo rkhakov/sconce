@@ -41,6 +41,8 @@ export default defineConfig([
     entry: { svechka: "src/global.ts" },
     format: "iife",
     globalName: "Svechka",
+    // An `import` gets a module, where that name stays local.
+    footer: { js: "globalThis.Svechka = Svechka;" },
     target: "es2022",
     minify: true,
   },

@@ -65,6 +65,16 @@ export class PriceScale {
     }
   }
 
+  /** Counts from another price in the relative modes. The same prices stay in view. */
+  rebase(base: number): void {
+    if (this.mode === "linear" || this.mode === "log") return;
+    const low = this.fromUnit(this.min);
+    const high = this.fromUnit(this.max);
+    this.base = base;
+    this.min = this.toUnit(low);
+    this.max = this.toUnit(high);
+  }
+
   y(price: number): number {
     // Prices a log scale cannot show land far below the pane instead of at infinity.
     return Math.min(1e7, ((this.max - this.toUnit(price)) / (this.max - this.min)) * this.height);

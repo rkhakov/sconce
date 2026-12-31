@@ -6,7 +6,7 @@ const CORE = `
   position: relative;
   width: 100%;
   height: 100%;
-  overflow: hidden;
+  overflow: clip;
   background: var(--_background);
   color: var(--_text);
   letter-spacing: normal;
@@ -15,6 +15,7 @@ const CORE = `
 .svechka-surface {
   position: absolute;
   inset: 0;
+  direction: ltr;
   outline: none;
   touch-action: pan-y;
   user-select: none;
@@ -22,7 +23,13 @@ const CORE = `
   -webkit-touch-callout: none;
 }
 .svechka-surface[data-placing] { touch-action: none; }
-.svechka-surface:focus-visible { box-shadow: inset 0 0 0 2px var(--_accent); }
+.svechka-surface:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 2px var(--_accent);
+  pointer-events: none;
+}
 .svechka-surface canvas { position: absolute; top: 0; left: 0; }
 .svechka-probe { display: none; }
 `;

@@ -46,9 +46,12 @@ const plotColor = (indicator: ComputedIndicator, plot: ValuePlot, index: number)
   return style?.colors?.[pick] ?? plot.colors[pick]!;
 };
 
-/** Opaque and mixed with the text color, so that light plot colors stay readable as text. */
+/**
+ * Mixed with the text color, and without the opacity of a token such as `up/50`, so that light plot
+ * colors stay readable as text.
+ */
 const readable = (color: string) =>
-  `color-mix(in oklab, ${cssColor(color.split("/")[0]!)} 62%, var(--_text))`;
+  `color-mix(in oklab, ${cssColor(color.replace(/^(\w+)\/.*/, "$1"))} 62%, var(--_text))`;
 
 /**
  * What tells two indicators of a kind apart: numbers, and choices that were changed. Left out are
@@ -119,7 +122,7 @@ const indicatorRow = (chart: Chart, id: string, t: Translate) => {
       const shown = plots.filter(isValuePlot).filter((plot) => !state.styles[plot.id]?.hidden);
       setText(name, t(definition.shortName));
       setText(params, describeParams(t, definition, state, plots));
-      element.ariaLabel = `${t(definition.name)} ${params.textContent}`;
+      element.ariaLabel = `${t(definition.name)} ${params.textContent}`.trim();
       title.title = t(definition.name);
       if (wasVisible !== state.visible) {
         wasVisible = state.visible;
@@ -264,6 +267,8 @@ export const attachLegend = (
     const next = computed.map(({ state }) => `${state.id} ${state.pane}`).join();
     if (next === structure) return;
     structure = next;
+    // A row that moves loses the focus.
+    const focused = root.querySelector<HTMLElement>(":focus");
     for (const id of rows.keys())
       if (!computed.some(({ state }) => state.id === id)) rows.delete(id);
     panes.clear();
@@ -274,9 +279,8 @@ export const attachLegend = (
       if (state.pane === "own") panes.set(state.id, el("div", { class: "svechka-legend-pane" }));
       panes.get(state.pane === "own" ? state.id : "main")!.append(row.element);
     }
-    const focused = root.querySelector<HTMLElement>(":focus");
     root.replaceChildren(...panes.values(), status.element);
-    if (focused?.isConnected) focused.focus();
+    if (focused?.isConnected) focused.focus({ preventScroll: true });
     else if (focused) focusChart(chart);
   };
 

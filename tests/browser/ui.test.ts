@@ -64,6 +64,13 @@ const addLine = async (page: Page) => {
   });
   await frame(page);
 };
+/** 40 days of a market that is open for 7 hours, from 9 to 16. */
+const tradeByDay = (page: Page) =>
+  page.evaluate(() => {
+    const { START, makeBars, subject } = window;
+    const time = (i: number) => START + (Math.floor(i / 7) * 24 + 9 + (i % 7)) * 3_600_000;
+    subject.setData(makeBars(280).map((bar, i) => ({ ...bar, time: time(i) })));
+  });
 const lines = (page: Page) => page.evaluate(() => window.subject.drawings.list.length);
 
 describe("keyboard shortcuts", () => {
@@ -202,9 +209,137 @@ describe("a text on the chart", () => {
     await page.keyboard.press("Enter");
     expect(await texts(page)).toEqual({ texts: ["breakout"], canUndo: true, canRedo: false });
     await page.keyboard.press("Control+z");
-    await page.evaluate(() => window.subject.history.undo());
     expect(await texts(page)).toEqual({ texts: [], canUndo: false, canRedo: true });
   });
+
+  /** The editor and what is painted under it, in pixels of the chart. */
+  const places = (page: Page) =>
+    page.evaluate(() => {
+      const chart = window.subject;
+      const editor = chart.element.querySelector(".svechka-editor")!.getBoundingClientRect();
+      const { left, top, right } = chart.element.getBoundingClientRect();
+      const { time, price } = chart.drawings.list.at(-1)!.points[0]!;
+      const view = chart.drawingView()!;
+      return {
+        editor: [editor.left - left, editor.top - top] as const,
+        text: [view.x(time), view.y(price)] as const,
+        room: right - editor.right,
+        pushed: chart.element.scrollLeft,
+      };
+    });
+  const expectInPlace = async (page: Page) => {
+    const { editor, text } = await places(page);
+    for (const i of [0, 1] as const) expect(Math.abs(editor[i] - text[i])).toBeLessThanOrEqual(1);
+  };
+
+  it("is typed in its own font, in its own place, also where the market is closed", async () => {
+    const page = await mount();
+    await tradeByDay(page);
+    const [x, y] = await page.evaluate(() => {
+      const chart = window.subject;
+      const points = [{ time: window.START + 35 * 86_400_000, price: 340 }];
+      chart.drawings.add({ type: "text", points, style: { text: "Gap", size: 20, bold: true } });
+      const { left, top } = chart.element.getBoundingClientRect();
+      const view = chart.drawingView()!;
+      chart.flush();
+      return [left + view.x(points[0]!.time) + 12, top + view.y(340) + 12] as const;
+    });
+    await page.mouse.dblclick(x, y);
+    await expectInPlace(page);
+    const font = await page.locator(".svechka-editor").evaluate((editor) => {
+      const { fontSize, fontWeight, fontFamily } = getComputedStyle(editor);
+      return [fontSize, fontWeight, fontFamily === window.subject.theme.font];
+    });
+    expect(font).toEqual(["20px", "600", true]);
+    // Other bars in view stretch the price axis.
+    await page.evaluate(() => window.subject.zoom(2));
+    await frame(page);
+    await expectInPlace(page);
+  });
+
+  it("stays inside the chart however long it is", async () => {
+    const page = await mount();
+    await press(page, "Text");
+    const chart = await page.locator(".svechka-surface").boundingBox();
+    await click(page, [chart!.x + chart!.width - 250, 300]);
+    await page.keyboard.type(
+      "a note that is much longer than the room at the right edge ".repeat(3),
+    );
+    const { room, pushed } = await places(page);
+    expect(room).toBeGreaterThanOrEqual(0);
+    expect(pushed).toBe(0);
+  });
+
+  it("of a tool with a text of its own can be typed over right away", async () => {
+    const page = await mount();
+    await page.evaluate(() => {
+      const { drawingRegistry, registerDrawing } = window.svechka;
+      const text = drawingRegistry.get("text")!;
+      const style = {
+        ...text.style,
+        text: { kind: "text", label: "Text", default: "Buy" },
+      } as const;
+      registerDrawing({ ...text, type: "callout", name: "Callout", style });
+      window.subject.drawings.setTool("callout");
+    });
+    await click(page, [400, 300]);
+    await page.keyboard.type("Sell");
+    await page.keyboard.press("Enter");
+    expect(await texts(page)).toEqual({ texts: ["Sell"], canUndo: true, canRedo: false });
+  });
+
+  it("is let go when the host opens another market", async () => {
+    const page = await mount();
+    for (const typed of ["", "exit"]) {
+      await press(page, "Text");
+      await click(page, [400, 300]);
+      await page.keyboard.type(typed);
+      const left = await page.evaluate(() => {
+        const chart = window.subject;
+        const { bars } = chart;
+        chart.setMarket({ symbol: "ETH" });
+        const editors = document.querySelectorAll(".svechka-editor").length;
+        chart.setMarket({ symbol: "BTC" });
+        chart.setData(bars);
+        return [editors, chart.drawings.list.map(({ style }) => style.text)];
+      });
+      expect(left).toEqual([0, typed ? [typed] : []]);
+      await frame(page);
+    }
+  });
+});
+
+it("a copy of a drawing keeps its shape and lands next to it", async () => {
+  const page = await mount();
+  const bars = async () => {
+    await press(page, "Duplicate");
+    return page.evaluate(() => {
+      const { drawings, drawingView } = window.subject;
+      const view = drawingView.call(window.subject)!;
+      const [from, to] = drawings.list
+        .slice(-2)
+        .map(({ points }) => points.map(({ time }) => view.indexOf(time)));
+      return from!.map((index, i) => to![i]! - index);
+    });
+  };
+  await tradeByDay(page);
+  await page.evaluate(() => {
+    const [chart, day] = [window.subject, 86_400_000];
+    // A daily bar opens while the market is closed.
+    const points = [
+      { time: window.START + 30 * day, price: 300 },
+      { time: window.START + 35.5 * day, price: 340 },
+    ];
+    chart.drawings.select(chart.drawings.add({ type: "trendLine", points }));
+  });
+  await frame(page);
+  expect(await bars()).toEqual([3, 3]);
+  await page.evaluate(() => {
+    const chart = window.subject;
+    chart.setVisibleRange({ from: chart.bars.at(-8)!.time, to: chart.bars.at(-1)!.time });
+  });
+  await frame(page);
+  expect(await bars()).toEqual([1, 1]);
 });
 
 describe("the legend", () => {

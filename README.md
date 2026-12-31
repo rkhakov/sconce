@@ -27,6 +27,8 @@ Svechka is for analysis only. It has no orders, positions, or alerts, and it nev
 npm install svechka
 ```
 
+The components need React 18, Vue 3.5, or Svelte 5, or later.
+
 ## Quick start
 
 A chart fills its container, so give the container a height. `Workspace` is a chart with toolbars, dialogs, and a legend. `Chart` is the same chart without them.
@@ -148,7 +150,7 @@ One `Workspace` holds up to nine charts. Each has its own symbol, timeframe, ind
 ```ts
 import { Workspace } from "svechka/ui";
 
-const { layout } = new Workspace(container, {
+const workspace = new Workspace(container, {
   layout: "4",
   sync: { crosshair: true, time: true },
   chart: { feed, timeframe: "1h", indicators: ["volume"] },
@@ -159,10 +161,9 @@ const { layout } = new Workspace(container, {
     { symbol: "BTCUSDT", timeframe: "1d" },
   ],
 });
-layout.maximize(0);
 ```
 
-`maximize` lets one chart cover the others until you call `layout.maximize(null)`. The layout menu in the top bar offers the grids, the `sync` switches, and maximizing to the user. [Several charts in a grid](docs/layouts.md) describes all of them. To get a grid without the toolbars, use `ChartLayout`.
+`workspace.layout.maximize(0)` lets the first chart cover the others, and `maximize(null)` shows them all again. The layout menu in the top bar offers the grids, the `sync` switches, and maximizing to the user. [Several charts in a grid](docs/layouts.md) describes all of them. To get a grid without the toolbars, use `ChartLayout`.
 
 ## Save what the user does
 
@@ -311,11 +312,11 @@ Svechka works in Chrome, Edge, Safari, and Firefox. It uses CSS `light-dark()` a
 
 | What you import                 | Minified | Gzipped |
 | ------------------------------- | -------- | ------- |
-| `Chart` from `svechka`          | 88 KB    | 32 KB   |
-| `Workspace` from `svechka/ui`   | 151 KB   | 51 KB   |
-| `Workspace` with Russian (`ru`) | 160 KB   | 55 KB   |
+| `Chart` from `svechka`          | 92 KB    | 33 KB   |
+| `Workspace` from `svechka/ui`   | 155 KB   | 53 KB   |
+| `Workspace` with Russian (`ru`) | 165 KB   | 56 KB   |
 
-A production build with Vite 8 grows by about this much with version 0.1.0. The React, Vue, and Svelte components add 2 KB, or 1 KB gzipped.
+A production build with Vite 8 grows by about this much. The React, Vue, and Svelte components add 2 KB, or 1 KB gzipped.
 
 ## Documentation
 

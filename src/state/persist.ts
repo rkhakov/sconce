@@ -1,4 +1,4 @@
-/** Anything with a state: a `Chart`, a `ChartLayout` or a `Workspace`. */
+/** Anything with a state: a `Chart`, or a `ChartLayout` such as `workspace.layout`. */
 export interface Stateful<S> {
   getState(): S;
   setState(state: unknown): void;
@@ -59,7 +59,9 @@ export const persist = async <S>(
     timer = window.setTimeout(() => void save(), delay);
   };
   const leavePage = () => {
-    // There is no time left to wait for a save under way.
+    // The page may come back from the cache, with a save still under way.
+    if (latest === null) return;
+    // There is no time left to wait for it.
     saving = false;
     void save();
   };

@@ -163,7 +163,7 @@ describe("legend", () => {
     expect(names).toEqual([
       "Prices",
       "Exponential Moving Average 50 Open 4h",
-      "Volume ",
+      "Volume",
       "Volume 20",
       "Relative Strength Index 14",
     ]);
@@ -187,6 +187,14 @@ describe("legend", () => {
   it("says so when a market has no bars", () => {
     const { chart } = openChart({ data: [] });
     expect(chart.element.querySelector('[role="status"]')!.textContent).toBe("No data");
+  });
+
+  it("keeps the focus on a button while rows come and go around it", async () => {
+    const { chart } = openChart({ data: bars, indicators: ["ema"] });
+    chart.element.querySelector<HTMLElement>('[aria-label="Settings"]')!.focus();
+    chart.indicators.add("rsi");
+    await nextFrame();
+    expect(document.activeElement!.ariaLabel).toBe("Settings");
   });
 
   it("leaves the chart as it was when it is detached", () => {
@@ -214,6 +222,30 @@ describe("workspace", () => {
     await vi.waitFor(() => expect(offered()).toEqual(["1h", "1D"]));
   });
 
+  it("offers the timeframes of the options when the feed lists none", async () => {
+    const { workspace, chart } = openWorkspace({
+      timeframes: ["5m", "1h"],
+      chart: {
+        feed: {
+          getBars: async () => ({ bars, hasMore: false }),
+          resolveSymbol: async (symbol) => ({ symbol, timeframes: [] }),
+        },
+      },
+    });
+    await vi.waitFor(() => expect(chart.symbolInfo).not.toBeNull());
+    await nextFrame();
+    const offered = [...workspace.element.querySelectorAll(".svechka-quick button")];
+    expect(offered.map((b) => b.textContent)).toEqual(["5m", "1h"]);
+  });
+
+  it("lets the host select a drawing as soon as there is a chart", () => {
+    const points = [{ time: 0, price: 100 }];
+    const { chart } = openWorkspace({
+      onChart: ({ drawings }) => drawings.select(drawings.add({ type: "horizontalLine", points })),
+    });
+    expect(chart.drawings.selected).toBe(chart.drawings.list[0]!.id);
+  });
+
   it("wears the theme of the chart, also when the host changes it later", async () => {
     const { workspace, chart } = openWorkspace({ chart: { theme: "light" } });
     expect(workspace.element.style.colorScheme).toBe("light");
@@ -231,6 +263,26 @@ describe("workspace", () => {
     await vi.waitFor(() =>
       expect(chart.indicators.list.map(({ type }) => type)).toEqual(["volume"]),
     );
+  });
+
+  it("adds one indicator, however long Enter is held", async () => {
+    const { workspace, chart, button } = openWorkspace();
+    button("Indicators").click();
+    const input = workspace.element.querySelector(".svechka-search-input")!;
+    for (const repeat of [false, true, true])
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", repeat }));
+    await nextFrame();
+    expect(chart.indicators.list).toHaveLength(1);
+  });
+
+  it("finds an indicator with ё in its name when е was typed", async () => {
+    const { workspace, chart, button } = openWorkspace({ messages: ru });
+    button("Индикаторы").click();
+    const input = workspace.element.querySelector<HTMLInputElement>(".svechka-search-input")!;
+    input.value = "объем";
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    await nextFrame();
+    expect(chart.indicators.list.map(({ type }) => type)).toEqual(["volume"]);
   });
 
   it("asks the host for data when there is no feed", () => {
@@ -297,6 +349,25 @@ describe("workspace", () => {
     ]);
   });
 
+  it("shows the drawing modes that the host set and gives them to charts that are added", () => {
+    const { workspace, button } = openWorkspace({
+      onChart: ({ drawings }) => {
+        drawings.magnet = "weak";
+        drawings.keepTool = true;
+      },
+    });
+    const { layout } = workspace;
+    expect(() => button("Magnet: Weak")).not.toThrow();
+    button("Keep drawing").click();
+    const state = layout.getState();
+    const charts = [...state.charts, ...state.charts];
+    layout.setState({ ...state, layout: "2h", active: 1, charts });
+    expect(layout.charts.map(({ drawings }) => [drawings.magnet, drawings.keepTool])).toEqual([
+      ["weak", false],
+      ["weak", false],
+    ]);
+  });
+
   it("hands a drawing tool to every chart and takes it back once one has used it", () => {
     const { workspace, button } = openWorkspace({ layout: "2h" });
     const tools = () => workspace.layout.charts.map((chart) => chart.drawings.tool);
@@ -316,6 +387,51 @@ describe("workspace", () => {
     await nextFrame();
     button("Show all drawings").click();
     expect(chart.drawings.get(id)!.hidden).toBe(false);
+  });
+
+  describe("shortcuts while a button has the focus", () => {
+    /** Whether the workspace used the key, so that the page around it should not. */
+    const press = (target: HTMLElement, init: KeyboardEventInit) =>
+      !target.dispatchEvent(
+        new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }),
+      );
+    const undo = { key: "z", code: "KeyZ", ctrlKey: true };
+
+    it("work in a dialog of the host, but not in those of the workspace", () => {
+      const { workspace, chart, button } = openWorkspace();
+      const dialog = document.createElement("dialog");
+      document.body.append(dialog);
+      dialog.append(workspace.element);
+      chart.indicators.add("ema");
+      button("Indicators").click();
+      press(button("Close dialog"), undo);
+      expect(chart.indicators.list).toHaveLength(1);
+      press(button("Pointer"), undo);
+      dialog.remove();
+      expect(chart.indicators.list).toHaveLength(0);
+    });
+
+    it("work on a Russian and on a French keyboard layout", () => {
+      const { chart, button } = openWorkspace();
+      for (const keys of [{ key: "я" }, { code: "KeyW" }]) {
+        chart.indicators.add("ema");
+        press(button("Pointer"), { ...undo, ...keys });
+        expect(chart.indicators.list).toHaveLength(0);
+      }
+    });
+
+    it("leave Escape to the page when there is no tool and no selection", () => {
+      const { chart, button } = openWorkspace();
+      const pointer = button("Pointer");
+      const points = [{ time: 0, price: 100 }];
+      chart.drawings.select(chart.drawings.add({ type: "horizontalLine", points }));
+      expect(press(pointer, { key: "Escape" })).toBe(true);
+      expect(chart.drawings.selected).toBeNull();
+      button("Trend line").click();
+      expect(press(pointer, { key: "Escape" })).toBe(true);
+      expect(chart.drawings.tool).toBeNull();
+      expect(press(pointer, { key: "Escape" })).toBe(false);
+    });
   });
 
   describe("symbol search", () => {
@@ -365,6 +481,15 @@ describe("workspace", () => {
       await answer("sol", ["SOLUSDT"]);
       expect(chart.symbol).toBe("SOLUSDT");
       expect(dialog.isConnected).toBe(false);
+    });
+
+    it("says that nothing was found only when something was typed", async () => {
+      const { answer, type, note } = await openSearch();
+      await answer("", []);
+      expect(note()).toBe("");
+      type("sol");
+      await answer("sol", []);
+      expect(note()).toBe("Nothing found");
     });
 
     it("keeps the symbol when the dialog was closed before the feed answered", async () => {

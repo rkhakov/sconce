@@ -1,7 +1,7 @@
 import { chartTypeRegistry } from "./chart-types/registry";
 import type { ChartOptions } from "./chart/options";
 import { isTimeframe } from "./data/timeframe";
-import { LAYOUT_IDS, type LayoutState } from "./layout/layout";
+import { LAYOUT_IDS, parseLayoutState, type LayoutState } from "./layout/layout";
 import { SCALE_MODES } from "./state/parse";
 import { adoptStyles } from "./styles";
 import { TOP_BAR_ITEMS, type WorkspaceOptions } from "./ui/types";
@@ -117,7 +117,12 @@ export class SvechkaChartElement extends Base {
       if (!Object.hasOwn(own, name)) continue;
       const value = own[name];
       delete own[name];
-      own[name] = value;
+      try {
+        own[name] = value;
+      } catch (cause) {
+        // A wrong state. An element whose constructor throws would stay empty for good.
+        reportError(cause);
+      }
     }
   }
 
@@ -166,18 +171,19 @@ export class SvechkaChartElement extends Base {
 
   /**
    * What the user set up. Setting it restores that, and wins over attributes and options. Null
-   * changes nothing.
+   * changes nothing. Throws `StateError` when it is not valid.
    */
   get state(): LayoutState | null {
     return this.workspace?.layout.getState() ?? this.#state;
   }
   set state(state) {
+    if (!state) return;
     // Without a workspace, asking for it would create one before the host has set the rest.
     const workspace = this.#mounted && this.workspace;
     if (!workspace) {
-      this.#state = state;
+      this.#state = parseLayoutState(state);
       this.#applied = null;
-    } else if (state) workspace.layout.setState(state);
+    } else workspace.layout.setState(state);
   }
 
   /** Null while the element is not in a document. Applies waiting changes first. */

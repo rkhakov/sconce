@@ -47,7 +47,7 @@ The `indicators` option is a starting point. Once a chart has indicators of its 
 
 - **From the original bars.** Heikin Ashi and other chart types change only the picture. A moving average over Heikin Ashi candles is still the average of traded prices.
 - **From the bars that are loaded.** An EMA 200 on 150 bars is empty. Averages that depend on all earlier bars, such as EMA and RSI, change slightly when older bars arrive.
-- **Again after each change.** The chart recomputes all bars of an indicator when one bar changes. If that takes more than 8 milliseconds, the chart merges live updates so that recomputing takes up at most a fifth of the time.
+- **Again after each change.** The chart recomputes all bars of an indicator when one bar changes. If that takes more than 8 milliseconds, the chart merges live updates so that recomputing takes up a fifth of the time. It never holds an update back for more than a second.
 
 ## A longer timeframe
 
@@ -60,6 +60,8 @@ chart.indicators.add({ type: "ema", params: { length: 50 }, timeframe: "4h" });
 The chart merges its own bars into 4-hour bars. It does not ask the feed for them. An EMA 50 on 4 hours therefore needs 200 hourly bars before it has a value.
 
 Each value appears once its long bar has closed, so the line never shows what was not known at the time. A `timeframe` that is not longer than the chart's has no effect.
+
+The `offset` of a plot then counts long bars. The chart takes the number of its own bars in a long one from the data, so a day of stocks counts as 7 hourly bars and not as 24.
 
 ## Write an indicator
 
@@ -81,13 +83,13 @@ The [README](../README.md#your-own-indicator) has a complete one. A definition h
 | `fill`      | The area between two lines, named by `between`  | Nothing                                                                       |
 | `level`     | A horizontal line at a number or at a parameter | Nothing                                                                       |
 
-`NaN` leaves a gap. `offset` moves a plot to the right by a number of bars, or to the left when it is negative.
+`NaN` leaves a gap. The price scale ignores infinite values. `offset` moves a plot to the right by a number of bars, or to the left when it is negative.
 
 ### Rules for `compute`
 
 - It gets all bars and returns arrays of the same length.
 - It must not keep anything between calls. The chart calls it with other bars at any time.
-- If it throws, the chart emits `error`, draws the rest, and tries again after the next change.
+- If it or `plots` throws, the chart emits `error`, draws the rest, and tries again after the next change.
 
 The context has the `timeframe` of the bars and the `timezone` in which days begin.
 

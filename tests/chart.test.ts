@@ -6,7 +6,7 @@ import { StateError } from "../src/state/parse";
 import type { ChartState } from "../src/state/types";
 import { registerIndicator } from "../src/indicators/manager";
 import type { DrawingInit } from "../src/drawings/manager";
-import type { Timeframe } from "../src/types";
+import type { Datafeed, Timeframe } from "../src/types";
 import { makeChart, resized, size, useDom } from "./dom";
 import { HOUR, makeBars, ManualFeed, MINUTE, settled, START } from "./helpers";
 
@@ -521,6 +521,29 @@ describe("paging", () => {
     chart.flush();
     await settled();
     expect(feed.requests.length).toBe(loaded);
+  });
+
+  it("ends while the user goes on zooming out, but not before a range that was asked for", async () => {
+    const newest = START + 100_000 * HOUR;
+    const getBars = vi.fn<Datafeed["getBars"]>(async ({ before = newest, limit }) => ({
+      bars: makeBars(limit, before - limit * HOUR),
+      hasMore: true,
+    }));
+    const chart = makeChart({ feed: { getBars } });
+    const load = async () => {
+      for (let i = 0; i < 40; i += 1) await settled();
+    };
+    await load();
+    for (let i = 0; i < 40 && chart.bars.length < 12_000; i += 1) {
+      chart.zoom(0.7);
+      chart.scrollToEnd();
+      await load();
+    }
+    expect(chart.bars.length).toBeGreaterThanOrEqual(10_000);
+    expect(chart.bars.length).toBeLessThan(12_000);
+    chart.setVisibleRange({ from: newest - 30_000 * HOUR, to: newest - HOUR });
+    await load();
+    expect(chart.bars.length).toBeGreaterThanOrEqual(30_000);
   });
 
   it("does not move the picture when older bars arrive", async () => {

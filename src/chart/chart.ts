@@ -86,6 +86,12 @@ const PAGING_MARGIN = 100;
 const PAGING_REACH = 50_000;
 
 /**
+ * Zooming out loads no older bars while this many are in view, about 7 for each pixel. Every page lets
+ * the user zoom out a little further, which would ask for the next one without end.
+ */
+const PAGING_VIEW = 10_000;
+
+/**
  * Showing a live tick may take this many milliseconds. When it takes longer, as with many indicators
  * on 100,000 bars or on a machine without a GPU, ticks are merged so that it uses a fifth of the time.
  */
@@ -1037,7 +1043,7 @@ export class Chart {
     const { time } = this.#view;
     const loaded = this.#market.bars.length;
     if (loaded && time.width)
-      time.setSpacing(spacing, this.#market.hasOlder ? Math.max(loaded, PAGING_REACH) : loaded);
+      time.setSpacing(spacing, this.#market.hasOlder ? Math.max(loaded, PAGING_VIEW) : loaded);
     else time.barSpacing = spacing;
   }
 
@@ -1064,8 +1070,10 @@ export class Chart {
   #viewChanged(): void {
     this.#invalidate("base");
     this.#rangeChanged();
-    if (this.#view.bars.length && this.#view.time.left < PAGING_MARGIN)
-      void this.#market.loadOlder();
+    const { bars, time } = this.#view;
+    if (!bars.length || time.left >= PAGING_MARGIN) return;
+    const { from, to } = time.visible();
+    if (this.#request || to - from < PAGING_VIEW) void this.#market.loadOlder();
   }
 
   #rangeChanged(): void {

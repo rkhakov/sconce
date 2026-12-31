@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 168" role="img" aria-label="Svechka">
+  <rect width="440" height="168" rx="20" fill="#ffc629" />
+  <clipPath id="x"><path d="M0 58.5h440v53H0z" /></clipPath>
+  <g transform="translate(35 27)" fill="none" stroke="#1f1a10" stroke-width="15">
+    <path d="M30 74c-3-6-8-8-13-8-7 0-12 3-12 9 0 7 6 8 13 10 7 1 13 3 13 10 0 6-6 9-13 9-7 0-12-2-15-8" />
+    <path d="m49 50 21 53 21-53" clip-path="url(#x)" />
+    <path d="M105 86h37a19 19 0 1 0-5 12" />
+    <path d="M197 72a19 19 0 1 0 0 26" />
+    <path d="M224 85a16 16 0 0 1 32 0v26.5" />
+    <path d="m318 50-37 37m13-13 30 46" clip-path="url(#x)" />
+    <circle cx="350" cy="85" r="19" />
+    <path d="M369 58.5v53" />
+    <path d="M224 36V22M281 46V33" stroke-width="4" />
+    <path d="M224 34v77.5" stroke="#00796b" />
+    <path d="M281 46v65.5" stroke="#dd3a2a" />
+    <path d="M224-13c9 11 13 18 13 25a13 13 0 0 1-26 0c0-7 4-14 13-25z" fill="#f0502d" stroke="none" />
+    <path d="M224 3c4 6 6 9 6 13a6 6 0 0 1-12 0c0-4 2-7 6-13z" fill="#fff" stroke="none" />
+  </g>
+</svg>

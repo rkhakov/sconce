@@ -1,8 +1,12 @@
 # Svechka
 
+<a href="https://rkhakov.github.io/svechka/"><img src="docs/images/logo.svg" alt="The Svechka website" width="330" /></a>
+
 Svechka is a TypeScript library that draws financial charts in a web page: candles and other price series, indicators, drawing tools, and grids of up to nine charts. It works with plain JavaScript, React, Vue, and Svelte, and as a web component.
 
 Svechka is for analysis only. It has no orders, positions, or alerts, and it never requests data. Your code hands over the bars.
+
+[Try it on the website](https://rkhakov.github.io/svechka/).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/workspace-dark.png" />

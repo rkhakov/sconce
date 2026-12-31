@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Embeddable financial charts: candles, indicators, drawing tools, multi-chart layouts. No trading, no data fetching, no runtime dependencies.",
   "license": "MIT",
-  "homepage": "https://github.com/rkhakov/svechka#readme",
+  "homepage": "https://rkhakov.github.io/svechka/",
   "bugs": "https://github.com/rkhakov/svechka/issues",
   "repository": {
     "type": "git",
@@ -51,6 +51,7 @@
   "packageManager": "pnpm@12.29.0",
   "scripts": {
     "dev": "vite examples",
+    "site": "vite site",
     "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsup",
     "prepare": "npm run build",
     "typecheck": "tsc --noEmit",

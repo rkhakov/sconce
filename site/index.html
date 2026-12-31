@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Svechka: financial charts for the web</title>
+    <meta
+      name="description"
+      content="A TypeScript library that draws candles, indicators, and drawing tools in a web page. For plain JavaScript, React, Vue, and Svelte. No runtime dependencies."
+    />
+    <link rel="canonical" href="https://rkhakov.github.io/svechka/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://rkhakov.github.io/svechka/" />
+    <meta property="og:title" content="Svechka: financial charts for the web" />
+    <meta
+      property="og:description"
+      content="Candles, indicators, and drawing tools for any web page. No runtime dependencies."
+    />
+    <meta property="og:image" content="https://rkhakov.github.io/svechka/preview.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#ffc629" />
+    <link rel="icon" type="image/svg+xml" href="./mark.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400..700&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <nav aria-label="Main">
+        <img src="../docs/images/logo.svg" alt="Svechka" width="440" height="168" />
+        <a href="#try">Try it</a>
+        <a href="#docs">Docs</a>
+        <a href="https://github.com/rkhakov/svechka">GitHub</a>
+      </nav>
+      <div class="intro">
+        <h1>Financial charts for&nbsp;any web page</h1>
+        <div>
+          <p>
+            Svechka draws candles, indicators, and drawing tools on a canvas. Your code brings the
+            prices. The name is Russian for “little candle”.
+          </p>
+          <div class="install">
+            <code>npm install svechka</code>
+            <button id="copy" type="button" aria-live="polite">Copy</button>
+          </div>
+        </div>
+      </div>
+      <div
+        id="hero-chart"
+        role="img"
+        aria-label="A chart of wax candles. The rising ones burn."
+      ></div>
+    </header>
+
+    <main>
+      <section class="caption">
+        <p>
+          This is a real Svechka chart, so drag it. The wax candles are a
+          <a href="https://github.com/rkhakov/svechka/blob/main/site/wax.ts"
+            >chart type of our own</a
+          >, and you can write yours. All prices on this page are made up.
+        </p>
+      </section>
+
+      <section class="try" id="try">
+        <div class="heading">
+          <h2>Draw on it, zoom it, switch the theme</h2>
+          <p>
+            One <code>Workspace</code> gives your users toolbars, dialogs, undo, and grids of up to
+            nine charts. It works with a mouse, a keyboard, and a finger.
+          </p>
+        </div>
+        <div class="controls">
+          <fieldset id="theme">
+            <legend>Theme</legend>
+            <label><input type="radio" name="theme" value="light" />Light</label>
+            <label><input type="radio" name="theme" value="dark" checked />Dark</label>
+            <label><input type="radio" name="theme" value="matchbox" />Matchbox</label>
+            <label><input type="radio" name="theme" value="blueprint" />Blueprint</label>
+          </fieldset>
+          <fieldset id="language">
+            <legend>Language</legend>
+            <label><input type="radio" name="language" value="en" checked />English</label>
+            <label lang="ru"><input type="radio" name="language" value="ru" />Русский</label>
+          </fieldset>
+        </div>
+        <div id="workspace"></div>
+        <details>
+          <summary>The CSS of this theme</summary>
+          <pre><code id="theme-css"></code></pre>
+        </details>
+      </section>
+
+      <section class="types">
+        <div class="heading">
+          <h2>The same prices, eight ways</h2>
+          <p>
+            Seven chart types are built in, and the eighth is ours. The price scale is linear,
+            logarithmic, percent, or indexed.
+          </p>
+        </div>
+        <div class="grid">
+          <figure>
+            <div data-chart-type="candles"></div>
+            <figcaption>Candles</figcaption>
+          </figure>
+          <figure>
+            <div data-chart-type="hollowCandles"></div>
+            <figcaption>Hollow candles</figcaption>
+          </figure>
+          <figure>
+            <div data-chart-type="bars"></div>
+            <figcaption>Bars</figcaption>
+          </figure>
+          <figure>
+            <div data-chart-type="heikinAshi"></div>
+            <figcaption>Heikin Ashi</figcaption>
+          </figure>
+          <figure>
+            <div data-chart-type="line"></div>
+            <figcaption>Line</figcaption>
+          </figure>
+          <figure>
+            <div data-chart-type="area"></div>
+            <figcaption>Area</figcaption>
+          </figure>
+          <figure>
+            <div data-chart-type="baseline"></div>
+            <figcaption>Baseline</figcaption>
+          </figure>
+          <figure>
+            <div data-chart-type="wax"></div>
+            <figcaption>Wax candles</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="use">
+        <div>
+          <h2>Fits the stack you have</h2>
+          <fieldset id="framework">
+            <legend>Example for</legend>
+            <label
+              ><input
+                type="radio"
+                name="framework"
+                value="Plain JavaScript or TypeScript"
+                checked
+              />JavaScript</label
+            >
+            <label><input type="radio" name="framework" value="React" />React</label>
+            <label><input type="radio" name="framework" value="Vue" />Vue</label>
+            <label><input type="radio" name="framework" value="Svelte" />Svelte</label>
+            <label><input type="radio" name="framework" value="Web component" />HTML</label>
+          </fieldset>
+          <pre><code id="code"></code></pre>
+        </div>
+        <dl>
+          <dt>Indicators</dt>
+          <dd>
+            SMA, EMA, Bollinger Bands, VWAP, Supertrend, Ichimoku, volume, RSI, MACD, Stochastic,
+            and ATR
+          </dd>
+          <dt>Drawing tools</dt>
+          <dd>
+            Trend line, ray, extended line, horizontal and vertical line, channel, rectangle,
+            Fibonacci retracement, text, arrow, and measure
+          </dd>
+          <dt>Your own parts</dt>
+          <dd>Register an indicator, a drawing tool, or a chart type. The dialogs pick it up.</dd>
+          <dt>Data</dt>
+          <dd>Pass an array of bars, or a feed that loads history and sends live prices.</dd>
+          <dt>Saved work</dt>
+          <dd>The state is plain JSON, for the browser or your server. A chart exports to PNG.</dd>
+        </dl>
+      </section>
+
+      <section class="size">
+        <div class="figures">
+          <p><strong>32 KB</strong>a chart, gzipped</p>
+          <p><strong>51 KB</strong>with toolbars and dialogs</p>
+          <p><strong>0</strong>runtime dependencies</p>
+        </div>
+        <div class="limits">
+          <h2>What it does not do</h2>
+          <ul>
+            <li>It has no orders, positions, or alerts. It is for analysis only.</li>
+            <li>It never requests data. It draws what your app gives it.</li>
+            <li>It shows one price series per chart, so no symbol over another.</li>
+            <li>It has no Renko, Kagi, or point and figure charts.</li>
+            <li>It is tested in Chrome only. It should run in Safari 17.5 and Firefox 125 too.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer id="docs">
+      <h2>Read on</h2>
+      <ul>
+        <li><a href="https://github.com/rkhakov/svechka#quick-start">Quick start</a></li>
+        <li>
+          <a href="https://github.com/rkhakov/svechka/blob/main/docs/integration.md"
+            >React and Next.js apps</a
+          >
+        </li>
+        <li>
+          <a href="https://github.com/rkhakov/svechka/blob/main/docs/datafeed.md">Load data</a>
+        </li>
+        <li>
+          <a href="https://github.com/rkhakov/svechka/blob/main/docs/state.md">Save and restore</a>
+        </li>
+        <li><a href="https://github.com/rkhakov/svechka/blob/main/docs/theming.md">Theming</a></li>
+        <li><a href="https://github.com/rkhakov/svechka/blob/main/docs/ui.md">The interface</a></li>
+        <li>
+          <a href="https://github.com/rkhakov/svechka/blob/main/docs/layouts.md">Several charts</a>
+        </li>
+        <li>
+          <a href="https://github.com/rkhakov/svechka/blob/main/docs/indicators.md">Indicators</a>
+        </li>
+        <li>
+          <a href="https://github.com/rkhakov/svechka/blob/main/docs/drawings.md">Drawings</a>
+        </li>
+        <li>
+          <a href="https://github.com/rkhakov/svechka/blob/main/docs/chart-types.md">Chart types</a>
+        </li>
+        <li>
+          <a href="https://github.com/rkhakov/svechka/blob/main/docs/api.md">API reference</a>
+        </li>
+        <li><a href="https://github.com/rkhakov/svechka/tree/main/examples">Examples</a></li>
+      </ul>
+      <p>
+        MIT license. <a href="https://github.com/rkhakov/svechka">Source</a>,
+        <a href="https://www.npmjs.com/package/svechka">npm</a>,
+        <a href="https://github.com/rkhakov/svechka/issues">issues</a>.
+      </p>
+    </footer>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

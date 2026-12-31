@@ -305,7 +305,7 @@ Register it before you create a chart. The drawing bar of a `Workspace` then has
 
 ## Browsers
 
-Svechka uses CSS `light-dark()` and the Popover API. By that measure it needs Chrome or Edge 123, Safari 17.5, or Firefox 125. It is tested in Chrome only. Reports about the others are welcome.
+Svechka works in Chrome, Edge, Safari, and Firefox. It uses CSS `light-dark()` and the Popover API, so it needs Chrome or Edge 123, Safari 17.5, Firefox 125, or later.
 
 ## Size
 

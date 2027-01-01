@@ -20,11 +20,14 @@ const mount = async (options: Omit<ChartOptions, "feed"> = {}) => {
     const chart = window.mount(given);
     chart.on("crosshair", (event) => window.log.push(event?.time ?? null));
   }, options);
-  return { page, fingers: new Fingers(await page.context().newCDPSession(page)) };
+  return { page, fingers: new Fingers(page, await page.context().newCDPSession(page)) };
 };
 
 class Fingers {
-  constructor(readonly session: CDPSession) {}
+  constructor(
+    readonly page: Page,
+    readonly session: CDPSession,
+  ) {}
 
   private send(type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel", at: readonly At[]) {
     const touchPoints = at.map(([x, y], id) => ({ x, y, id }));
@@ -34,7 +37,14 @@ class Fingers {
   move = (...at: At[]) => this.send("touchMove", at);
   up = () => this.send("touchEnd", []);
   /** What happens when the system takes the touch, as for an incoming call. */
-  cancel = () => this.send("touchCancel", []);
+  async cancel() {
+    const heard = await this.page.evaluateHandle(() => ({
+      cancel: new Promise((done) => addEventListener("pointercancel", done, { once: true })),
+    }));
+    await this.send("touchCancel", []);
+    // Chrome may answer before the page has heard of it.
+    await heard.evaluate(({ cancel }) => cancel.then(() => {}));
+  }
   /** Lifts the second of two fingers. */
   upSecond = ([x, y]: At) =>
     this.session.send("Input.dispatchTouchEvent", {

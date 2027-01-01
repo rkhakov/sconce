@@ -27,7 +27,7 @@ Svechka is for analysis only. It has no orders, positions, or alerts, and it nev
 npm install svechka
 ```
 
-The components need React 18, Vue 3.5, or Svelte 5, or later.
+The components need React 18, Vue 3.5.10, or Svelte 5, or later.
 
 ## Quick start
 

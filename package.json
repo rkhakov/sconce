@@ -1,6 +1,6 @@
 {
   "name": "svechka",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Embeddable financial charts: candles, indicators, drawing tools, multi-chart layouts. No trading, no data fetching, no runtime dependencies.",
   "license": "MIT",
   "homepage": "https://rkhakov.github.io/svechka/",
@@ -63,7 +63,7 @@
   "peerDependencies": {
     "react": ">=18",
     "svelte": ">=5",
-    "vue": ">=3.5"
+    "vue": ">=3.5.10"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -106,6 +106,6 @@
     "typescript": "~5.9.3",
     "vite": "^8.4.6",
     "vitest": "^5.1.2",
-    "vue": ">=3.5"
+    "vue": ">=3.5.10"
   }
 }

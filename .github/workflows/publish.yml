@@ -1,0 +1,26 @@
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  # npm trusts this workflow by its file name, so there is no token.
+  id-token: write
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare the tag with the version in package.json
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version package.json)"
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          # npm 11.15 or later, for `npm stage`.
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      # Nobody can install the version until a maintainer approves it on npmjs.com.
+      - run: npm stage publish

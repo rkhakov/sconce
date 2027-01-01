@@ -25,6 +25,12 @@ pnpm test:browser
 - `pnpm test:browser` opens charts, the built package, the website, and all examples in your installed Chrome.
 - `pnpm format` formats everything.
 
+## Release
+
+1. In a pull request, raise `version` in `package.json` and name the "Unreleased" section of `CHANGELOG.md` after it.
+2. After the merge, when CI on `main` has passed, run `git fetch`, tag that commit with `git tag -a v0.2.0 -m "svechka 0.2.0" origin/main`, and run `git push origin v0.2.0`. `.github/workflows/publish.yml` builds the package and stages it on npm.
+3. Check the files under **Staged Packages** on npmjs.com and approve the version. npm asks for your second factor. Before that, nobody can install it.
+
 ## Where things are
 
 | Folder            | What it has                                                      |

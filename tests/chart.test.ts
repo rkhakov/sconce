@@ -709,6 +709,7 @@ describe("the crosshair set by code", () => {
     chart.setCrosshair({ time: at(10), price: 123.4 });
     expect(seen.mock.lastCall![0]).toMatchObject({ time: at(10), price: 123.4, pane: "main" });
     expect(() => chart.setCrosshair({ time: NaN })).toThrow("setCrosshair needs");
+    expect(() => chart.setCrosshair({ time: at(10), price: NaN })).toThrow("setCrosshair needs");
   });
 });
 

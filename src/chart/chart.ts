@@ -557,7 +557,7 @@ export class Chart {
   setCrosshair(position: { time: number; price?: number } | null): void {
     if (!position || !this.#view.bars.length) return this.#setCrosshair(null);
     const { time, price } = position;
-    checkFinite("setCrosshair", time);
+    checkFinite("setCrosshair", time, price ?? 0);
     this.#setCrosshair({
       index: this.#view.anchorIndex(time),
       at: price === undefined ? null : { price },
